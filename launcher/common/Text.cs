@@ -5,7 +5,7 @@ namespace HolidayPort
 {
     static class Version
     {
-        public const string Text = "1.1.1";
+        public const string Text = "1.2.0";
     }
 
     /// <summary>All player-facing strings, German and English. Windows' language decides unless the player picks one
@@ -72,6 +72,24 @@ namespace HolidayPort
             { "st_noport", new[] { "holiday_port.exe nicht gefunden", "holiday_port.exe not found" } },
             { "st_running", new[] { "Holiday Island Port läuft bereits", "Holiday Island Port is already running" } },
             { "err_start", new[] { "Start fehlgeschlagen: {0}", "Could not start: {0}" } },
+            { "upd_auto", new[] { "Einmal am Tag nach Updates suchen", "Look for updates once a day" } },
+            { "upd_check", new[] { "Jetzt suchen", "Check now" } },
+            { "upd_install", new[] { "Update {0} installieren", "Install update {0}" } },
+            { "upd_page", new[] { "Seite öffnen", "Open page" } },
+            { "upd_checking", new[] { "Suche nach Updates …", "Looking for updates …" } },
+            { "upd_none", new[] { "Version {0} ist die neueste.", "Version {0} is the latest." } },
+            { "upd_found", new[] { "Neue Version {0} verfügbar – unter Info installieren", "New version {0} available – install it under About" } },
+            { "upd_found_info", new[] { "Neue Version {0} verfügbar.", "New version {0} available." } },
+            { "upd_failed", new[] { "Keine Verbindung zu GitHub: {0}", "Could not reach GitHub: {0}" } },
+            { "upd_manual", new[] { "Diese Kopie wurde nicht mit dem Setup installiert – bitte von der Seite laden.", "This copy was not installed with the setup – please download it from the page." } },
+            { "upd_ask", new[] {
+                "Holiday Island Port {0} herunterladen und installieren?\n\nDer Starter schließt sich und öffnet sich nach dem Update wieder. Einstellungen, Spielstände und Spieldaten bleiben erhalten.",
+                "Download and install Holiday Island Port {0}?\n\nThe launcher closes and opens again after the update. Settings, save games and game data are kept." } },
+            { "upd_loading", new[] { "Lade Update … {0} %", "Downloading update … {0} %" } },
+            { "upd_noasset", new[] { "Die Veröffentlichung enthält kein Setup.", "The release contains no setup." } },
+            { "upd_nosha", new[] { "Die Veröffentlichung nennt keine Prüfsumme – Update abgebrochen.", "The release names no checksum – update cancelled." } },
+            { "upd_badsha", new[] { "Prüfsumme des Downloads stimmt nicht – Update abgebrochen.", "The download's checksum does not match – update cancelled." } },
+            { "setup_update_failed", new[] { "Das Update ist fehlgeschlagen:\n{0}\n\nProtokoll: {1}", "The update failed:\n{0}\n\nLog: {1}" } },
             // setup
             { "setup_title", new[] { "Holiday Island Port - Setup", "Holiday Island Port - Setup" } },
             { "setup_target", new[] { "Installieren nach", "Install to" } },

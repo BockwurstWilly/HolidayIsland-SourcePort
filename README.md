@@ -23,6 +23,7 @@ Unofficial fan project; you need your own installation of the original game. Ger
 | Sound | all 42 sounds at the original's moments, speech in the news window, MIDI music through Windows' MIDI output, volumes from the game's options |
 | Original bugs | fixed only behind switches; "As the original" turns every fix off |
 | Install | per user to `%LOCALAPPDATA%\Programs`, no admin rights, no runtimes to install; the setup copies the game data from your installation and/or the CD; uninstall removes everything it added |
+| Updates | the launcher looks for a new release once a day (can be turned off), downloads the setup, checks its SHA-256 and updates in place; settings and save games stay |
 | Relaunch 1997 | the extended version ("Erweiterte Version") is detected by its `UPGRADE` folder: twelve scenarios, "B & B only", second high score list, deleting save games and the 1997 behaviour changes; its save games load as well |
 
 ## Installation
@@ -34,6 +35,7 @@ Unofficial fan project; you need your own installation of the original game. Ger
    minimal installation come from the CD). *Change …* picks another source or target folder.
 2. Start **Holiday Island Port** from the Start menu and press **PLAY**.
 3. Running the setup again updates the port, keeps settings and save games and only adds missing game data.
+   From 1.2.0 on the launcher does this itself: *About → Install update …* when a new release is out.
 4. Uninstall through *Settings → Apps* or the Start menu entry *Uninstall Holiday Island Port*. It removes the copied
    game data; the box *Back up my save games … first* (on by default) copies the save games to
    `Documents\Holiday Island Spielstände`. The original game is never changed.
@@ -72,8 +74,9 @@ powershell -ExecutionPolicy Bypass -File setup\e2e.ps1           # install / upd
   otherwise.
 - The version is in `launcher/common/Text.cs` (`Version.Text`), the `AssemblyInfo.cs` files and `setup/README.txt`.
 - Setup switches: `/install /uninstall /dir="…" /silent /nodesktop /nostartmenu /lang=de|en /source="…" /nodata
-  /savesto="…" /snapshot=<file.png>`.
-  Launcher: `/play`, `/lang=de|en`, `/snapshot=<folder>` (renders every page to PNG).
+  /savesto="…" /snapshot=<file.png>`; for updates from the launcher also `/waitpid=<id> /restart`.
+  Launcher: `/play`, `/lang=de|en`, `/snapshot=<folder>` (renders every page to PNG), `/update` (update without a
+  window; `HOLIDAY_UPDATE_URL` points the check at a test file in the format of the GitHub API).
 - `holiday_port.exe` options for testing without a window: `--data <game folder> --map maps\tutorial.map
   --screenshot <file.bmp>` (with `SDL_VIDEODRIVER=dummy`).
 - `setup\sandbox\start_sandbox.ps1 -Spiel <game folder>` repeats the release test on a fresh Windows inside

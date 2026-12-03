@@ -14,6 +14,8 @@ namespace HolidayPort
     /// /install also copies the game data into the subfolder Spiel, from the installation of the original and the
     /// CD it finds (/source="..." names the source instead, /nodata skips it). /uninstall removes the data as well;
     /// /savesto="..." backs up the save games there first. /snapshot="x.png" renders the window and exits.
+    /// Update from the launcher (launcher/Updater.cs): /install /silent /waitpid=N /restart waits until process N (the
+    /// launcher) has exited, installs, then opens the launcher again; a failure is shown in a message box.
     /// </summary>
     static class Program
     {
@@ -63,10 +65,12 @@ namespace HolidayPort
             if (silent && (install || uninstall))
             {
                 var logPath = Path.Combine(Path.GetTempPath(), "HolidayPort_Setup.log");
+                bool restart = install && Has(args, "/restart");
                 using (var w = new StreamWriter(logPath, false, new System.Text.UTF8Encoding(true)))
                 {
                     try
                     {
+                        WaitForExit(Arg(args, "/waitpid="), line => { w.WriteLine(line); w.Flush(); });
                         var inst = new Installer(line => { w.WriteLine(line); w.Flush(); });
                         if (uninstall)
                         {
@@ -80,11 +84,20 @@ namespace HolidayPort
                         inst.Install(dir, !Has(args, "/nodesktop"), !Has(args, "/nostartmenu"), sources.Count > 0);
                         if (sources.Count > 0)
                             SetupForm.CopyData(dir, sources, null, line => { w.WriteLine(line); w.Flush(); });
+                        if (restart)
+                        {
+                            w.WriteLine("Starter oeffnen");
+                            var launcher = Path.Combine(dir, Installer.LauncherExe);
+                            Process.Start(new ProcessStartInfo(launcher) { WorkingDirectory = dir, UseShellExecute = false });
+                        }
                         return 0;
                     }
                     catch (Exception ex)
                     {
                         w.WriteLine("FEHLER: " + ex);
+                        if (restart)
+                            MessageBox.Show(T.Get("setup_update_failed", ex.Message, logPath), T.Get("setup_title"),
+                                            MessageBoxButtons.OK, MessageBoxIcon.Error);
                         return 1;
                     }
                 }
@@ -114,6 +127,23 @@ namespace HolidayPort
             p = Path.GetFullPath(p).TrimEnd('\\');
             var sb = new System.Text.StringBuilder(1024);
             return GetLongPathName(p, sb, (uint)sb.Capacity) > 0 ? sb.ToString().TrimEnd('\\') : p;
+        }
+
+        /// <summary>/waitpid: the launcher that started the update must have exited before its files are replaced
+        /// (at most a minute).</summary>
+        static void WaitForExit(string pid, Action<string> log)
+        {
+            int id;
+            if (pid == null || !int.TryParse(pid, out id)) return;
+            try
+            {
+                using (var p = Process.GetProcessById(id))
+                {
+                    log("Warte auf Prozess " + id);
+                    if (!p.WaitForExit(60000)) throw new TimeoutException("process " + id + " did not exit");
+                }
+            }
+            catch (ArgumentException) { }   // already gone
         }
 
         static bool Has(string[] args, string a) { return args.Any(x => string.Equals(x, a, StringComparison.OrdinalIgnoreCase)); }

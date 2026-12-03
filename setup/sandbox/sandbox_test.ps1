@@ -91,5 +91,38 @@ Check (Test-Path 'C:\HOLIDAY\DATA\HAUSDATA.DAT') 'Originalspiel bleibt erhalten'
 Say '== Neu installieren, damit man in der Sandbox spielen kann'
 Check ((Run $setup @('/install', '/silent') $pkg) -eq 0) 'Setup erneut installiert'
 
+Say '== Update aus dem Starter (nachgestellte Veroeffentlichung v9.9.9 mit dem Setup aus dem Paket)'
+# a setting and a removed desktop shortcut must survive the update
+$iniPath = Join-Path $dir 'holiday_port.ini'
+Run (Join-Path $dir 'HolidayLauncher.exe') @('/apply') $dir | Out-Null
+(Get-Content $iniPath) -replace '^windowed=.*', 'windowed=1' | Set-Content $iniPath -Encoding Default
+Get-ChildItem $desktop -Filter '*Holiday*.lnk' -ErrorAction SilentlyContinue | Remove-Item
+$json = '{"tag_name":"v9.9.9","html_url":"https://example.invalid/","draft":false,"prerelease":false,' +
+        '"body":"SHA-256 of `HolidayPort_Setup.exe`: `' + $exp + '`",' +
+        '"assets":[{"name":"HolidayPort_Setup.exe","browser_download_url":"file:///' + ($setup -replace '\\', '/') + '"}]}'
+$jsonPath = Join-Path $env:TEMP 'release_test.json'
+Set-Content $jsonPath $json -Encoding ASCII
+$env:HOLIDAY_UPDATE_URL = 'file:///' + ($jsonPath -replace '\\', '/')
+$code = Run (Join-Path $dir 'HolidayLauncher.exe') @('/update') $dir
+Remove-Item Env:HOLIDAY_UPDATE_URL
+Copy-Item (Join-Path $env:TEMP 'HolidayPort_Update\update.log') (Join-Path $res 'update.log') -ErrorAction SilentlyContinue
+Check ($code -eq 0) "HolidayLauncher /update beendet mit 0 (Setup geladen, Pruefsumme stimmt)"
+# the setup waits for the launcher, installs and opens the launcher again
+$restarted = $false
+for ($i = 0; $i -lt 240 -and -not $restarted; $i++) {
+    Start-Sleep -Milliseconds 500
+    $restarted = @(Get-Process HolidayLauncher -ErrorAction SilentlyContinue).Count -gt 0 -and
+                 @(Get-Process HolidayPort_Setup -ErrorAction SilentlyContinue).Count -eq 0
+}
+Copy-Item (Join-Path $env:TEMP 'HolidayPort_Setup.log') (Join-Path $res 'setup_update.log') -ErrorAction SilentlyContinue
+Check $restarted 'Setup hat aktualisiert und den Starter wieder geoeffnet'
+Check ((Get-Content (Join-Path $env:TEMP 'HolidayPort_Setup.log') -Raw -ErrorAction SilentlyContinue) -match 'Starter oeffnen') 'Setup-Protokoll: Update ohne Fehler'
+Get-Process HolidayLauncher -ErrorAction SilentlyContinue | Stop-Process -Force
+Check ((Get-Content $iniPath -Raw) -match '(?m)^windowed=1') 'Einstellung (Fenster) bleibt nach dem Update'
+Check ((Get-Content $iniPath -Raw) -match ('(?im)^data_dir=' + [regex]::Escape($data) + '\s*$')) 'Spielordner bleibt nach dem Update'
+Check ((Get-ChildItem $desktop -Filter '*Holiday*.lnk' -ErrorAction SilentlyContinue).Count -eq 0) 'entfernte Desktop-Verknuepfung bleibt entfernt'
+Check ((Get-ChildItem $startMenu -Filter *.lnk -ErrorAction SilentlyContinue).Count -ge 1) 'Startmenue-Verknuepfungen bleiben'
+Check ((Get-FileHash (Join-Path $dir 'uninstall.exe')).Hash -eq $exp) 'uninstall.exe ist das neue Setup'
+
 Say ("== FERTIG: {0} Fehler" -f $script:fail)
 if ($script:fail -eq 0) { Say 'Zum Spielen: Desktop-Verknuepfung "Holiday Island Port" doppelklicken.' }

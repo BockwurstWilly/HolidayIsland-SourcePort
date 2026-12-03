@@ -75,7 +75,7 @@ foreach ($f in $frames) {
 foreach ($f in $frames) { $w.Write($f[1]) }
 $w.Close()
 
-$refs = @('System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'Microsoft.CSharp.dll') | ForEach-Object { "/reference:$fw\$_" }
+$refs = @('System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'Microsoft.CSharp.dll', 'System.Web.Extensions.dll') | ForEach-Object { "/reference:$fw\$_" }
 $common = Get-ChildItem "$root\launcher\common\*.cs" | ForEach-Object { $_.FullName }
 $cscBase = @('/nologo', '/target:winexe', '/optimize+', '/warnaserror+', '/platform:anycpu', '/langversion:7.3', '/codepage:65001',
              "/win32manifest:$root\launcher\app.manifest", "/win32icon:$ico", '/utf8output') + $refs

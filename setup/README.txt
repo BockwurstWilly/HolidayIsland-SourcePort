@@ -1,4 +1,4 @@
-Holiday Island Port 1.1.1
+Holiday Island Port 1.2.0
 =========================
 
 [Deutsch]  [English below]
@@ -48,6 +48,11 @@ Erweiterte Version (1997)
   Stammen die Spieldaten von der "Erweiterten Version" (Relaunch 1997, Ordner UPGRADE), spielt der Port sie mit
   allen Neuerungen: zwölf Szenarien (darunter "B & B only" ohne Hotels), zweite Bestenliste, Spielstände löschen
   im Dateimenü und die geänderten Regeln der EXE von 1997. Spielstände beider Fassungen lassen sich laden.
+
+Updates
+  Der Starter sucht einmal am Tag auf GitHub nach einer neuen Version (abschaltbar unter "Info", dort auch
+  "Jetzt suchen"). "Update … installieren" lädt das Setup der neuen Version, prüft seine Prüfsumme und
+  aktualisiert; der Starter öffnet sich danach wieder. Einstellungen, Spielstände und Spieldaten bleiben.
 
 Entfernen
   Windows-Einstellungen > Apps > "Holiday Island Port" oder Startmenü > "Holiday Island Port entfernen".
@@ -104,6 +109,11 @@ Extended version (1997)
   If the game data come from the "Erweiterte Version" (1997 relaunch, folder UPGRADE), the port plays it with all
   its additions: twelve scenarios (among them "B & B only" without hotels), a second high score list, deleting
   save games in the file menu and the changed rules of the 1997 EXE. Save games of both editions load.
+
+Updates
+  Once a day the launcher looks on GitHub for a new version (can be turned off under "About", which also has
+  "Check now"). "Install update …" downloads the new version's setup, checks its checksum and updates; the
+  launcher opens again afterwards. Settings, save games and game data are kept.
 
 Uninstall
   Windows Settings > Apps > "Holiday Island Port" or Start menu > "Uninstall Holiday Island Port".

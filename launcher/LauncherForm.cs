@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace HolidayPort
@@ -32,6 +33,14 @@ namespace HolidayPort
         ComboBox cbMode, cbScale, cbGameMode, cbUiLang;
         CheckBox chkVSync, chkSound, chkIntro, chkEdge, chkFixMeldung, chkFixFenster, chkFixVorn, chkFixSabotage, chkFixLangeNamen;
         Label lblDir;
+        CheckBox chkUpdate;
+        RetroButton btnUpdCheck, btnUpdInstall;
+        Label lblUpdate;
+        UpdateInfo update;
+        bool updating;
+
+        /// <summary>/play and /snapshot: no look for updates.</summary>
+        public bool NoUpdateCheck;
 
         /// <summary>/snapshot: shown outside the screen and without activation, so nothing takes the focus.</summary>
         public bool Silent;
@@ -116,7 +125,8 @@ namespace HolidayPort
             status.AutoEllipsis = true;
             status.Bounds = new Rectangle(14, 9, 430, 18);
             bottom.Controls.Add(status);
-            statusTimer.Tick += (o, e) => { statusTimer.Stop(); status.Text = ""; };
+            statusTimer.Tick += (o, e) => { statusTimer.Stop(); status.Text = ""; ShowUpdateNotice(); };
+            status.Click += (o, e) => { if (update != null && !updating) ShowPage(3); };
             bottom.Controls.Add(Theme.CreditsLabel(new Point(14, 31)));
 
             var play = Theme.Button(T.Get("btn_play"), true);
@@ -296,6 +306,25 @@ namespace HolidayPort
             ver.MaximumSize = new Size(640, 0);
             ver.Location = new Point(28, y);
             pg.Controls.Add(ver);
+            y += Theme.Unscaled(ver.PreferredHeight) + 16;
+
+            // updates: GitHub releases of the port (Updater)
+            chkUpdate = Toggle(pg, ref y, T.Get("upd_auto"));
+            btnUpdCheck = Theme.Button(T.Get("upd_check"));
+            btnUpdCheck.Bounds = new Rectangle(28, y + 4, 200, 32);
+            btnUpdCheck.Click += (o, e) => CheckForUpdate(true);
+            btnUpdInstall = Theme.Button("", true);
+            btnUpdInstall.Bounds = new Rectangle(240, y + 4, 240, 32);
+            btnUpdInstall.Visible = false;
+            btnUpdInstall.Click += (o, e) => InstallUpdate();
+            pg.Controls.Add(btnUpdCheck);
+            pg.Controls.Add(btnUpdInstall);
+            y += 44;
+            lblUpdate = Theme.Label("", Theme.Small, Theme.TextDim);
+            lblUpdate.AutoSize = false;
+            lblUpdate.AutoEllipsis = true;
+            lblUpdate.Bounds = new Rectangle(28, y, 640, 18);
+            pg.Controls.Add(lblUpdate);
             return pg;
         }
 
@@ -317,6 +346,7 @@ namespace HolidayPort
             chkIntro.Checked = s.Intro;
             chkEdge.Checked = s.EdgeScroll;
             Select(cbUiLang, s.UiLanguage == "de" || s.UiLanguage == "en" ? s.UiLanguage : "auto");
+            chkUpdate.Checked = s.UpdateCheck;
         }
 
         // "As the original" turns every fix off in the port (src/fixes): the single switches are greyed out
@@ -341,6 +371,7 @@ namespace HolidayPort
             s.Intro = chkIntro.Checked;
             s.EdgeScroll = chkEdge.Checked;
             s.UiLanguage = Value(cbUiLang);
+            s.UpdateCheck = chkUpdate.Checked;
             try
             {
                 s.Save();
@@ -427,6 +458,109 @@ namespace HolidayPort
                 else if (c.HasChildren)
                     Collect(c, list);
             }
+        }
+
+        // ---- updates -----------------------------------------------------------------------------
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            var today = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            if (!NoUpdateCheck && !Silent && s.UpdateCheck && s.UpdateLast != today)
+                CheckForUpdate(false);
+        }
+
+        /// <summary>Looks on GitHub in the background. manual: the player pressed "Check now" and gets an answer
+        /// in any case; the daily look stays quiet unless it finds something.</summary>
+        void CheckForUpdate(bool manual)
+        {
+            if (updating) return;
+            btnUpdCheck.Enabled = false;
+            if (manual) lblUpdate.Text = T.Get("upd_checking");
+            var ui = TaskScheduler.FromCurrentSynchronizationContext();
+            Task.Factory.StartNew(() => Updater.Check()).ContinueWith(t =>
+            {
+                if (IsDisposed) return;
+                btnUpdCheck.Enabled = true;
+                if (t.IsFaulted)
+                {
+                    var ex = t.Exception.GetBaseException();
+                    lblUpdate.Text = T.Get("upd_failed", ex.Message);
+                    lblUpdate.ForeColor = Theme.Warn;
+                    return;
+                }
+                try
+                {
+                    var today = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                    PortSettings.SaveUpdateLast(dir, today);
+                    s.UpdateLast = today;
+                }
+                catch (Exception) { }
+                update = t.Result;
+                if (update == null)
+                {
+                    lblUpdate.Text = T.Get("upd_none", Version.Text);
+                    lblUpdate.ForeColor = Theme.TextDim;
+                    return;
+                }
+                lblUpdate.Text = T.Get("upd_found_info", update.Version);
+                lblUpdate.ForeColor = Theme.Good;
+                btnUpdInstall.Text = Updater.CanInstall(dir) ? T.Get("upd_install", update.Version) : T.Get("upd_page");
+                btnUpdInstall.Visible = true;
+                ShowUpdateNotice();
+            }, ui);
+        }
+
+        /// <summary>A found update stays in the status line (click: About page) while no other message shows.</summary>
+        void ShowUpdateNotice()
+        {
+            if (update == null || updating || statusTimer.Enabled) return;
+            status.ForeColor = Theme.Good;
+            status.Text = T.Get("upd_found", update.Version);
+            status.Cursor = Cursors.Hand;
+        }
+
+        void InstallUpdate()
+        {
+            if (update == null || updating) return;
+            if (!Updater.CanInstall(dir))
+            {
+                Updater.OpenPage(update.PageUrl);
+                lblUpdate.Text = T.Get("upd_manual");
+                return;
+            }
+            if (Process.GetProcessesByName("holiday_port").Length > 0) { SetStatus(T.Get("st_running"), Theme.Warn); return; }
+            if (MessageBox.Show(this, T.Get("upd_ask", update.Version), T.Get("title"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+            if (!SaveAll()) return;
+            updating = true;
+            btnUpdCheck.Enabled = btnUpdInstall.Enabled = false;
+            var info = update;
+            var ui = TaskScheduler.FromCurrentSynchronizationContext();
+            Task.Factory.StartNew(() => Updater.Download(info, p =>
+            {
+                try { BeginInvoke(new Action(() => lblUpdate.Text = T.Get("upd_loading", p))); } catch (Exception) { }
+            })).ContinueWith(t =>
+            {
+                if (IsDisposed) return;
+                if (!t.IsFaulted)
+                {
+                    try
+                    {
+                        Updater.StartSetup(t.Result, dir, T.German ? "de" : "en");
+                        Close();
+                        return;
+                    }
+                    catch (Exception ex)
+                    {
+                        lblUpdate.Text = ex.Message;
+                    }
+                }
+                else lblUpdate.Text = t.Exception.GetBaseException().Message;
+                lblUpdate.ForeColor = Theme.Warn;
+                updating = false;
+                btnUpdCheck.Enabled = btnUpdInstall.Enabled = true;
+            }, ui);
         }
 
         // ---- play / uninstall --------------------------------------------------------------------

@@ -24,6 +24,8 @@ namespace HolidayPort
         public bool EdgeScroll = true;
         public bool FixMeldung = true, FixFenster = true, FixVorn = true, FixSabotage = true, FixLangeNamen = true;
         public string UiLanguage = "auto";   // [launcher] lang: auto | de | en
+        public bool UpdateCheck = true;      // [launcher] update_check: look for a new release once a day
+        public string UpdateLast = "";       // [launcher] update_last: day of the last look (yyyy-MM-dd)
 
         PortSettings(IniDoc ini) { this.ini = ini; }
 
@@ -53,10 +55,20 @@ namespace HolidayPort
             s.FixSabotage = B(i.Get("fixes", "sabotage_im_bild"), true);
             s.FixLangeNamen = B(i.Get("fixes", "lange_dateinamen"), true);
             s.UiLanguage = (i.Get("launcher", "lang", "auto") ?? "auto").Trim().ToLowerInvariant();
+            s.UpdateCheck = B(i.Get("launcher", "update_check"), true);
+            s.UpdateLast = (i.Get("launcher", "update_last", "") ?? "").Trim();
             return s;
         }
 
         static string V(bool b) { return b ? "1" : "0"; }
+
+        /// <summary>Notes the day of the last update check without touching any other value.</summary>
+        public static void SaveUpdateLast(string dir, string day)
+        {
+            var i = IniDoc.Load(Path.Combine(dir, File));
+            i.Set("launcher", "update_last", day);
+            i.Save();
+        }
 
         public void Save()
         {
@@ -75,6 +87,8 @@ namespace HolidayPort
             ini.Set("fixes", "sabotage_im_bild", V(FixSabotage));
             ini.Set("fixes", "lange_dateinamen", V(FixLangeNamen));
             ini.Set("launcher", "lang", UiLanguage);
+            ini.Set("launcher", "update_check", V(UpdateCheck));
+            if (!string.IsNullOrEmpty(UpdateLast)) ini.Set("launcher", "update_last", UpdateLast);
             ini.Save();
         }
     }
