@@ -14,6 +14,11 @@ struct StartData {
     data::Atlas radio, radioPressed, colors[8], colorsPressed[8], close, closePressed;
     std::string texts[27];                  // START.TXT
     std::string scenarios[7][2];            // SZENARIO.TXT: Name, Beschreibung (6 Szenarien und Standardspiel)
+    // Extended version (data::Extended(), 1997 EXE): UPGRADE\SZENARIO.TXT lines 14..25 = name/description of
+    // scenarios 8..13 (DS:006E), 12 smaller fields with UPGRADE\STRAKN2.BMP / STRAKN2P.BMP, view UPGRADE\STARTSZ1.BMP
+    bool extended = false;
+    std::string extScenarios[6][2];
+    data::Atlas radio2, radio2Pressed;
 };
 
 StartData LoadStartData();                  // wirft data::Error
@@ -26,7 +31,7 @@ struct StartSettings {
     int computers = 7;                      // DS:1478, 0..7
     int islandForm = 1;                     // DS:008A: 0 Atoll, 1 Inselgruppe, 2 Eine Insel
     int relief = 2, land = 2, rivers = 5;   // DS:008E (0..4), DS:0090 (0..4), DS:0092 (0..10); Grundwerte am Original gemessen
-    int scenario = 0;                       // DS:006E: 0 Standardspiel, 1..6
+    int scenario = 0;                       // DS:006E: 0 Standardspiel, 1..6 (extended version also 8..13)
 };
 
 struct StartDialog {

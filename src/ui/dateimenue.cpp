@@ -5,6 +5,7 @@
 #include "../fixes/fixes.h"
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 
 namespace ui {
@@ -15,15 +16,35 @@ enum { WIN_W = 202, WIN_H = 210 };                                // seg9:12d9: 
 // DS:1812: Rechtecke (x1, y1, x2, y2), Raender eingeschlossen (seg7:1517). Gerade Eintraege 8..0x13 sind die
 // Bildlagen der Knoepfe, der folgende Eintrag die gleiche Flaeche zum Treffen.
 struct Rect { int x1, y1, x2, y2; };
-const Rect kRects[0x16] = {
-    { 0, 0, 201, 209 }, { 0, 0, 15, 15 }, { 16, 0, 201, 15 }, { 97, 46, 192, 146 },
-    { 130, 25, 157, 41 }, { 130, 25, 157, 41 }, { 130, 159, 157, 175 }, { 130, 159, 157, 175 },
-    { 8, 49, 85, 67 }, { 8, 49, 85, 67 }, { 8, 71, 85, 89 }, { 8, 71, 85, 89 }, { 8, 90, 88, 108 },
-    { 8, 114, 85, 132 }, { 8, 114, 85, 132 }, { 8, 136, 85, 154 }, { 8, 136, 85, 154 },
-    { 8, 186, 85, 204 }, { 8, 186, 85, 204 }, { 106, 186, 183, 204 }, { 106, 186, 183, 204 }, { 0, 0, 184, 84 },
+enum { R_CLOSE = 1, R_TITLE = 2 };
+// Knoepfe: Treffer-Rechteck (Bild = Nummer - 1), Druckreihenfolge (seg9:073c), Lage der Tabelle DS:1812
+struct Layout {
+    Rect rects[0x18];
+    int load, save, del, newGame, quit, cancel, ok;   // del = 0: kein Loeschen-Knopf
+    int pressOrder[9];                                 // 0 = Ende
 };
-enum { R_CLOSE = 1, R_TITLE = 2, R_LOAD = 9, R_SAVE = 0xb, R_NEW = 0xe, R_QUIT = 0x10, R_CANCEL = 0x12, R_OK = 0x14 };
-const int kPressOrder[8] = { R_CLOSE, R_CANCEL, R_OK, R_QUIT, R_LOAD, R_SAVE, R_NEW, R_TITLE };   // seg9:073c
+const Layout kLayout1996 = {
+    { { 0, 0, 201, 209 }, { 0, 0, 15, 15 }, { 16, 0, 201, 15 }, { 97, 46, 192, 146 },
+      { 130, 25, 157, 41 }, { 130, 25, 157, 41 }, { 130, 159, 157, 175 }, { 130, 159, 157, 175 },
+      { 8, 49, 85, 67 }, { 8, 49, 85, 67 }, { 8, 71, 85, 89 }, { 8, 71, 85, 89 }, { 8, 90, 88, 108 },
+      { 8, 114, 85, 132 }, { 8, 114, 85, 132 }, { 8, 136, 85, 154 }, { 8, 136, 85, 154 },
+      { 8, 186, 85, 204 }, { 8, 186, 85, 204 }, { 106, 186, 183, 204 }, { 106, 186, 183, 204 }, { 0, 0, 184, 84 } },
+    9, 0xb, 0, 0xe, 0x10, 0x12, 0x14,
+    { R_CLOSE, 0x12, 0x14, 0x10, 9, 0xb, 0xe, R_TITLE, 0 },
+};
+// Extended version (1997 EXE): DATWIN1D.BMP with a "Loeschen" button at (8,114) (rects 0xD/0xE, SONSTIGE text 24,
+// seg9:04d9); New game, Quit move down to (8,136) / (8,158), all following rects shift by 2. Press order seg9:077e.
+const Layout kLayout1997 = {
+    { { 0, 0, 201, 209 }, { 0, 0, 15, 15 }, { 16, 0, 201, 15 }, { 97, 46, 192, 146 },
+      { 130, 25, 157, 41 }, { 130, 25, 157, 41 }, { 130, 159, 157, 175 }, { 130, 159, 157, 175 },
+      { 8, 49, 85, 67 }, { 8, 49, 85, 67 }, { 8, 71, 85, 89 }, { 8, 71, 85, 89 }, { 8, 90, 88, 108 },
+      { 8, 114, 85, 132 }, { 8, 114, 85, 132 }, { 8, 136, 85, 154 }, { 8, 136, 85, 154 },
+      { 8, 158, 85, 176 }, { 8, 158, 85, 176 },
+      { 8, 186, 85, 204 }, { 8, 186, 85, 204 }, { 106, 186, 183, 204 }, { 106, 186, 183, 204 }, { 0, 0, 184, 84 } },
+    9, 0xb, 0xe, 0x10, 0x12, 0x14, 0x16,
+    { R_CLOSE, 0x14, 0x16, 0x12, 9, 0xb, 0xe, 0x10, R_TITLE },
+};
+const Layout& L() { return data::Extended() ? kLayout1997 : kLayout1996; }
 // Liste (seg25:0316 bei seg9:13f1): x 97, y 46, 96 x 108, Zeilenhoehe 15 (7 sichtbar), schwarz, gewaehlt weiss
 enum { L_X = 97, L_Y = 46, L_W = 96, L_H = 108, L_ROW = 15, L_ROWS = L_H / L_ROW };
 // Rollpfeile (seg25:083b): 28 x 17 bei (130,25) und (130,159)
@@ -40,7 +61,7 @@ void Blit(render::Framebuffer& fb, const data::Atlas& a, int sx, int sy, int w, 
         }
     }
 }
-bool InRect(int k, int x, int y) { const Rect& r = kRects[k]; return x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2; }   // seg9:02da (seg7:0000)
+bool InRect(int k, int x, int y) { const Rect& r = L().rects[k]; return x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2; }   // seg9:02da (seg7:0000)
 bool InBox(int x, int y, int bx, int by, int w, int h) { return x >= bx && y >= by && x <= bx + w && y <= by + h; }   // seg25:006b
 std::string Upper(std::string s) { for (char& c : s) if (c >= 'a' && c <= 'z') c = (char)(c - 0x20); return s; }
 
@@ -100,12 +121,28 @@ void Save(Dateimenue& d, const save::SaveGame& g, DateimenueEvents& ev) {
     d.first = 1;
 }
 
+// 1997 seg9:110c: only with a selected row; the confirmation (MessageDlg seg28:07bf, "Wirklich loeschen?", OK/Cancel)
+// is shown by main, which then calls DeleteSaveGame
+void AskDelete(Dateimenue& d, DateimenueEvents& ev) {
+    if (d.sel <= 0 || d.sel > (int)d.files.size()) return;
+    ev.askDelete = d.files[(size_t)d.sel - 1];
+}
+
 }
 
 std::vector<std::string> ListSaveGames() { return ReadDir(); }
 
+// 1997 seg9:11a5..1271: Maps\<name>.map loeschen (seg34:09ad), Liste neu einlesen (seg9:143f), keine Zeile gewaehlt
+void DeleteSaveGame(Dateimenue& d, const std::string& name) {
+    std::error_code ec;
+    std::filesystem::remove(MapsDir() / (name + ".map"), ec);
+    d.files = ReadDir();
+    d.sel = 0; d.first = 1;
+}
+
 bool WriteSaveGame(const save::SaveGame& g, const std::string& name) {
-    const save::Bytes bytes = g.Serialize();
+    save::Bytes bytes = g.Serialize();
+    if (data::Extended() && bytes.size() >= 6) memcpy(bytes.data() + 1, "1.100", 5);   // the 1997 EXE writes its own version string
     const std::filesystem::path p = MapsDir() / (name + ".map");
     FILE* f = _wfopen(p.wstring().c_str(), L"wb");
     const bool ok = f && fwrite(bytes.data(), 1, bytes.size(), f) == bytes.size();
@@ -115,17 +152,19 @@ bool WriteSaveGame(const save::SaveGame& g, const std::string& name) {
 
 DateiData LoadDateiData() {
     DateiData d;
-    d.back = data::LoadBmp("DATWIN1C.BMP");
+    // 1997 EXE FormShow seg9:159e: UPGRADE\DATWIN1D.BMP (with the "Loeschen" button)
+    d.back = data::Extended() ? data::LoadBmpFile("UPGRADE\\DATWIN1D.BMP") : data::LoadBmp("DATWIN1C.BMP");
     d.close = data::LoadBmp("CLOSE.BMP"); d.closePressed = data::LoadBmp("CLOSEPRE.BMP");
     d.buttonPressed = data::LoadBmp("DATB1PR.BMP");
     d.list = data::LoadBmp("DATLISTE.BMP");
     d.up = data::LoadBmp("DATUP.BMP"); d.upPressed = data::LoadBmp("DATUPPR.BMP");
     d.down = data::LoadBmp("DATDOW.BMP"); d.downPressed = data::LoadBmp("DATDOWPR.BMP");
     // SONSTIGE.TXT: Kopfzeile, Waehrungsfaktor, dann Paare aus Schluessel und Text (DS:734E, 256 Bytes je Text)
-    const std::vector<std::string> s = data::ReadTextLines("TEXTE\\SONSTIGE.TXT");
+    const std::vector<std::string> s = data::ReadTextLines(data::OtherTextsPath());
     auto text = [&](size_t k) { const size_t i = 3 + 2 * k; return i < s.size() ? s[i] : std::string(); };
     d.ok = text(3); d.cancel = text(4); d.title = text(6);
     d.load = text(7); d.save = text(8); d.newGame = text(9); d.quit = text(10);
+    d.del = text(24);                                              // extended version: "Loeschen" (seg9:0537)
     return d;
 }
 
@@ -163,14 +202,15 @@ DateimenueEvents UpdateDateimenue(Dateimenue& d, const save::SaveGame& g, int mx
             else if (vk == 'S') Save(d, g, ev);
             else if (vk == 'Q') { Close(d, ev); ev.quit = true; return ev; }
             else if (vk == 'N') { Close(d, ev); ev.newGame = true; return ev; }
+            else if (vk == 'D' && L().del) AskDelete(d, ev);           // 1997 FormKeyDown seg9:1952
             else if (vk == 0x26 && d.sel > 1) { d.sel--; if (d.sel < d.first) d.first--; }
             else if (vk == 0x28 && d.sel < n) { d.sel++; if (d.first + L_ROWS <= d.sel) d.first++; }
         }
     }
 
     if (pressed) {                                                 // seg9:073c
-        for (int k : kPressOrder)
-            if (InRect(k, x, y)) {
+        for (int k : L().pressOrder)
+            if (k && InRect(k, x, y)) {
                 d.pressed = k;
                 if (k == R_TITLE) { d.grabX = x; d.grabY = y; }
                 else audio::Sound(audio::SND_BUTTON_HI);           // seg9:0779..08cf
@@ -205,13 +245,13 @@ DateimenueEvents UpdateDateimenue(Dateimenue& d, const save::SaveGame& g, int mx
         d.pressed = 0;
         if (k != 0 && k != R_TITLE) audio::Sound(audio::SND_BUTTON_LO);   // seg9:0a7c..0c41
         if (k != 0 && k != R_TITLE && InRect(k, x, y)) {
-            switch (k) {
-            case R_CLOSE: case R_CANCEL: case R_OK: Close(d, ev); return ev;
-            case R_QUIT: Close(d, ev); ev.quit = true; return ev;
-            case R_LOAD: d.mode = 0; Load(d, ev); if (!d.visible) return ev; break;
-            case R_SAVE: d.mode = 1; Save(d, g, ev); break;
-            case R_NEW: Close(d, ev); ev.newGame = true; return ev;
-            }
+            const Layout& l = L();
+            if (k == R_CLOSE || k == l.cancel || k == l.ok) { Close(d, ev); return ev; }
+            if (k == l.quit) { Close(d, ev); ev.quit = true; return ev; }
+            if (k == l.load) { d.mode = 0; Load(d, ev); if (!d.visible) return ev; }
+            if (k == l.save) { d.mode = 1; Save(d, g, ev); }
+            if (k == l.newGame) { Close(d, ev); ev.newGame = true; return ev; }
+            if (l.del && k == l.del) AskDelete(d, ev);                 // seg9:0c99 -> seg9:110c
         }
         const int a = d.arrow;
         d.arrow = 0;
@@ -226,13 +266,16 @@ void DrawDateimenue(render::Framebuffer& fb, const Dateimenue& d, const DateiDat
     const int ox = d.left, oy = d.top;
     Blit(fb, data.back, 0, 0, WIN_W, WIN_H, ox, oy);
     if (d.pressed == R_CLOSE) Blit(fb, data.closePressed, 0, 0, 16, 16, ox, oy);
-    const Rect& t = kRects[R_TITLE];                               // seg9:11f2: Titel gelb, mittig
+    const Layout& l = L();
+    const Rect& t = l.rects[R_TITLE];                               // seg9:11f2: Titel gelb, mittig
     DrawTextBox(fb, font, ox + t.x1, oy + t.y1 + 1, t.x2 - t.x1, 1, data.title, FONT_YELLOW);
     struct B { int img; const std::string* text; };
-    const B buttons[6] = { { 8, &data.load }, { 10, &data.save }, { 13, &data.newGame }, { 15, &data.quit },
-                           { 0x13, &data.ok }, { 0x11, &data.cancel } };
+    const B buttons[7] = { { l.load - 1, &data.load }, { l.save - 1, &data.save }, { l.newGame - 1, &data.newGame },
+                           { l.quit - 1, &data.quit }, { l.ok - 1, &data.ok }, { l.cancel - 1, &data.cancel },
+                           { l.del - 1, &data.del } };
     for (const B& b : buttons) {
-        const Rect& r = kRects[b.img];
+        if (b.img < 0) continue;                                   // 1996: kein Loeschen-Knopf
+        const Rect& r = l.rects[b.img];
         if (d.pressed == b.img + 1) {                              // seg9:05a4: DATB1PR, Text um (1,1) versetzt
             Blit(fb, data.buttonPressed, 0, 0, r.x2 - r.x1 + 1, r.y2 - r.y1 + 1, ox + r.x1, oy + r.y1);
             DrawTextBox(fb, font, ox + r.x1 + 3, oy + r.y1 + 2, r.x2 - r.x1, 1, *b.text, FONT_BLACK);   // seg9:03e5

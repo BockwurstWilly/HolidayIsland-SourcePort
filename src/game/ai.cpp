@@ -6,6 +6,7 @@
 #include "sim.h"
 #include "sprites.h"
 #include "terrain.h"
+#include "../data/files.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -729,11 +730,13 @@ void AiBids(save::MapFile& map, Random& rng, int32_t base, int32_t bids[9]) {
     const int text = (int16_t)g.U16(DS_OFFER_TEXT);
     const int ex = S16(ev, 0x204), ey = S16(ev, 0x206);
     auto ownCell = [&](int p) { return InMap0(ex, ey) && g.Ptr(DS_OWNER)[(size_t)ex * MAPN + (size_t)ey] == p; };
-    auto bid = [&](int p) -> int32_t {                                // seg22:0167
+    auto bid = [&](int p) -> int32_t {                                // seg22:0167 (1997: seg23:0176)
         const int32_t avail = (int32_t)((uint32_t)Money(map, p) - (uint32_t)L32(g.Ds(DS_CREDIT), (size_t)(4 * (p - 1)))
                                         + (uint32_t)g.U32(DS_LOAN_LIMIT));
         if (base > avail) return 0;
         const int32_t top = std::min(avail, Mul32(base, 3));
+        if (data::Extended())                                         // 1997: steps of 1/19, Random(20)
+            return (int32_t)((uint32_t)Mul32(Div32(top - base, 19), rng.Int(20)) + (uint32_t)base);
         return (int32_t)((uint32_t)Div32(Mul32(top - base, rng.Int(1000)), 999) + (uint32_t)base);
     };
     bids[0] = 0;

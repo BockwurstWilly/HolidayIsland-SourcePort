@@ -13,8 +13,9 @@ namespace HolidayPort
     /// a copy of the setup as uninstaller, Start menu and desktop shortcuts, an entry in Apps & Features.
     /// Every file it writes is listed in install.lst; uninstall removes exactly those, plus what the port and
     /// the launcher create next to them (holiday_port.ini/.log, screenshot.bmp), and the folder if it ends
-    /// up empty. The original game is never touched (the port writes save games into its MAPS folder, as the
-    /// original does; they stay).
+    /// up empty. The game data the setup copies into the subfolder Spiel (see GameData) is listed as "data:Spiel"
+    /// and removed as a whole, save games included (the setup window offers to back them up first). The
+    /// original game, wherever it is installed, is never touched.
     /// </summary>
     class Installer
     {
@@ -56,7 +57,9 @@ namespace HolidayPort
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), T.Get("shortcut_launcher") + ".lnk");
         }
 
-        public void Install(string dir, bool desktop, bool startMenu)
+        /// <summary>Installs the program files. withData lists the game data folder (before it is copied, so that
+        /// uninstall also removes a half copy); a data folder from an earlier installation stays listed.</summary>
+        public void Install(string dir, bool desktop, bool startMenu, bool withData = false)
         {
             log("Installieren nach " + dir);
             Directory.CreateDirectory(dir);
@@ -105,6 +108,7 @@ namespace HolidayPort
             // install.lst: files relative to dir, shortcuts with full paths (prefix "lnk:")
             var lines = new List<string>(written);
             foreach (var l in links) lines.Add("lnk:" + l);
+            if (withData || Directory.Exists(GameData.DataDir(dir))) lines.Add(DataLine);
             File.WriteAllLines(Path.Combine(dir, ListFile), lines, Encoding.UTF8);
 
             using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))
@@ -118,11 +122,20 @@ namespace HolidayPort
                 k.SetValue("QuietUninstallString", "\"" + uninst + "\" /uninstall /silent");
                 k.SetValue("NoModify", 1, RegistryValueKind.DWord);
                 k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
-                long size = 0;
-                foreach (var f in written) { try { size += new FileInfo(Path.Combine(dir, f)).Length; } catch (Exception) { } }
-                k.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord);
             }
+            UpdateSize(dir);
             log("Fertig");
+        }
+
+        const string DataLine = "data:" + GameData.Folder;
+
+        /// <summary>Size shown in Apps & Features: everything in the folder, game data included.</summary>
+        public static void UpdateSize(string dir)
+        {
+            long size = 0;
+            try { foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) size += new FileInfo(f).Length; } catch (Exception) { }
+            using (var k = Registry.CurrentUser.OpenSubKey(UninstallKey, true))
+                if (k != null) k.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord);
         }
 
         // the "downloaded from the Internet" mark of the setup would otherwise carry over to the installed files
@@ -134,18 +147,29 @@ namespace HolidayPort
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         static extern bool DeleteFile(string name);
 
-        public void Uninstall(string dir)
+        /// <summary>Removes the installation; savesTo (or null) gets a copy of the save games first.</summary>
+        public void Uninstall(string dir, string savesTo = null)
         {
             log("Entfernen aus " + dir);
             var list = Path.Combine(dir, ListFile);
             var files = new List<string>();
             var links = new List<string>();
+            bool data = false;
             if (File.Exists(list))
                 foreach (var line in File.ReadAllLines(list, Encoding.UTF8))
                 {
                     if (line.StartsWith("lnk:", StringComparison.Ordinal)) links.Add(line.Substring(4));
+                    else if (line == DataLine) data = true;
                     else if (line.Trim().Length > 0) files.Add(line);
                 }
+            var dataDir = GameData.DataDir(dir);
+            if (data && Directory.Exists(dataDir))
+            {
+                if (savesTo != null)
+                    GameData.BackupSaveGames(dataDir, savesTo, log);
+                GameData.Delete(dataDir);
+                log("  " + GameData.Folder + "\\ (Spieldaten)");
+            }
             files.AddRange(Created);
             foreach (var l in links)
                 if (File.Exists(l)) { File.Delete(l); log("  " + l); }

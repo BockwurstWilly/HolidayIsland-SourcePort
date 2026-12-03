@@ -23,6 +23,10 @@ struct Simulation {
     // Oberflaeche ohne Meldungsfenster) schliesst der Port sie am Ende des Takts sofort wieder (closeMessages).
     bool closeMessages = true;
     long messages = 0;          // Takte, in denen eine Meldung das Spiel angehalten hat
+    // Meldungsfenster nicht sichtbar, obwohl DS:0067 gesetzt ist (angehalten gespeicherter Stand ohne Schalter
+    // meldung_nach_laden). 1996 steht das Spiel dann fuer immer; 1997 (seg5:21f1, erweiterter Modus) laeuft es
+    // weiter, bis eine neue Meldung das Fenster oeffnet.
+    bool messageHidden = false;
 
     // Ein Timer-Ereignis. Liefert true, wenn in diesem Takt ein neuer Tag begonnen hat.
     bool Tick(save::MapFile& map, const data::GameData& gd, const data::HouseTables& h, Random& rng);

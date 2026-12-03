@@ -140,5 +140,16 @@ double Seconds() { return (double)SDL_GetTicksNS() / 1e9; }
 void SetTitle(const char* title) { if (g_win) SDL_SetWindowTitle(g_win, title); }
 void Minimize() { if (g_win) SDL_MinimizeWindow(g_win); }
 void ErrorBox(const char* title, const char* text) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, text, g_win); }
+bool ConfirmBox(const char* title, const char* text) {
+    const SDL_MessageBoxButtonData buttons[2] = {
+        { SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "OK" },
+        { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Abbrechen" },
+    };
+    SDL_MessageBoxData box = {};
+    box.flags = SDL_MESSAGEBOX_WARNING; box.window = g_win; box.title = title; box.message = text;
+    box.numbuttons = 2; box.buttons = buttons;
+    int id = 0;
+    return SDL_ShowMessageBox(&box, &id) && id == 1;
+}
 
 }

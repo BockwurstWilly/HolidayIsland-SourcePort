@@ -45,5 +45,7 @@ double Seconds();                     // monotone Zeit
 void SetTitle(const char* title);
 void Minimize();                      // Fenster verkleinern (Application.Minimize, seg5:049e)
 void ErrorBox(const char* title, const char* text);
+// Modal question with OK / Abbrechen (texts UTF-8); true = OK
+bool ConfirmBox(const char* title, const char* text);
 
 }

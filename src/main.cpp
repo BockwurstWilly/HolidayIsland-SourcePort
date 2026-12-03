@@ -984,14 +984,15 @@ session:                                                 // Laden und Neues Spie
             // seg5:2157: Zeiger (GetCursorPos) in Hoehe der Knopfleiste (Top + 0x22 .. Top + 0x3B) und im Fenster; den Knopf
             // bestimmt seg4:394e aber aus DS:7044, der letzten Mausstelle, die der Hauptschirm selbst gemeldet bekam -
             // liegt der Kompass ueber dem Knopf, gilt die Stelle davor (35_60: Hinweis zu Knopf 2 statt 21)
-            const int n = (hy >= 0x22 && hy <= 0x3b && hx >= 0 && hx <= v.fb.w) ? ui::ToolButtonAtX(mainMouseX) : -1;
+            int n = (hy >= 0x22 && hy <= 0x3b && hx >= 0 && hx <= v.fb.w) ? ui::ToolButtonAtX(mainMouseX) : -1;
+            if (n == hudState.lockedButton) n = -1;                       // 1997 seg4:363c: no help text for the locked button
             if (focusWin == F_MAIN && n >= 0 && (size_t)n < hud.buttonHelp.size()) {
                 hudState.help = hud.buttonHelp[(size_t)n]; hudState.helpX = ui::ToolButtonLeft(n); hudState.helpY = 0x3b;
             }
         };
         for (int t = 0; t < ticks; t++) {
             updateHint();
-            const bool was = ui::MeldungOpen(map.game);
+            sim.messageHidden = !tvAllowed;                 // 1997: Spiel laeuft trotz DS:0067, solange kein Fenster da ist
             map.game.tvSpeaking = video::FernseherSpeaking(tvMedia);   // seg10:1b3e: Zuege der Sprecherin im Takt
             const bool newDay = sim.Tick(map, gd, buildData.houses, rng);
             if (map.game.U8(0x0054) != 0 && map.game.U8(0x0056) == 1) updateMarks();   // seg5:2425: Werkzeugmarken (seg19:124f)
@@ -1004,7 +1005,7 @@ session:                                                 // Laden und Neues Spie
             for (uint8_t b : map.game.unlocks) ui::AddToBauMenue(buildMenu, buildData, gd, b);   // seg4:23f8 (Freigaben)
             map.game.unlocks.clear();
             if (map.game.offerPosted) { map.game.offerPosted = false; game::AuctionOfferPosted(auction); }   // seg6:08ac
-            if (!was && ui::MeldungOpen(map.game)) {          // seg10:12e9: Meldung hat angehalten
+            if (map.game.messageOpened) {                     // seg10:12e9: Meldung hat angehalten
                 tvAllowed = true;
                 if (cfg.hud) video::FernseherNewMessage(tvMedia, tvData, map.game);   // seg10:0a54: Sprache, Film
             }
@@ -1020,6 +1021,10 @@ session:                                                 // Laden und Neues Spie
             if (!fev.message.empty()) { hudState.message = fev.message; hudState.messageTime = 2.0; }
             loadPath = fev.load; newGame = fev.newGame;
             if (fev.quit) ui::OpenEnde(quitBox, v.fb.w, v.fb.h);   // Beenden: Rueckfrage (DS:6612)
+            if (!fev.askDelete.empty()) {                // extended version, seg9:110c: MessageDlg (mtConfirmation, OK/Cancel)
+                // the replay (Gleichschritt test) answers OK without a window
+                if (fuzzOn || platform::ConfirmBox("Best\xc3\xa4tigen", "Wirklich loeschen?")) ui::DeleteSaveGame(files, fev.askDelete);
+            }
             const bool focus = in.hasFocus;
             in = platform::Input(); in.hasFocus = focus; in.mouseX = in.mouseY = -100000;
         }
@@ -1214,6 +1219,8 @@ session:                                                 // Laden und Neues Spie
             if (locked) in.leftPressed = in.rightPressed = false;   // alles ausser Infobox und Optionen ist gesperrt
             // Normale Fenster von oben nach unten: der Druck geht an das oberste unter dem Zeiger. Ein Fenster hinter dem
             // Hauptschirm bleibt offen, bekommt aber weder Maus noch Tasten.
+            buildMenu.noHotels = ui::HotelsLocked(map.game.U8(0x006e));          // extended version, B & B only
+            hudState.lockedButton = buildMenu.noHotels ? (int)ui::HOTEL_CAT : -1;
             ui::BauMenueEvents mev; ui::GeldmenueEvents gev; ui::UebersichtEvents uev; ui::SabotageEvents sev; ui::GebaeudeEvents bev;
             bool over = iev.mouseOver || oev.mouseOver;
             int zOrder[Z_COUNT], zN = 0;
@@ -1305,7 +1312,10 @@ session:                                                 // Laden und Neues Spie
                 if (in.toggleEdgeScroll) edgeScroll = !edgeScroll;
                 if (in.rotatePressed) RotateView(v, map.game, in.rotatePressed);   // seg3:254d
             }
-            if (!menuOpenKeys && !quitWasOpen && !quitBox.visible && !files.visible && in.vk) {
+            // Baumenue FormKeyDown (seg4:3290, 1997 seg4:32a5) reicht F1-F12, 1-9 und Pause an seg5:2e09 weiter
+            const bool bauForward = keyWin == Z_BAU && ((in.vk >= 0x70 && in.vk <= 0x7b) || (in.vk >= '1' && in.vk <= '9') ||
+                                                        in.vk == 0x13);
+            if ((!menuOpenKeys || bauForward) && !quitWasOpen && !quitBox.visible && !files.visible && in.vk) {
                 const int k = in.vk;
                 if (!in.vkCtrl && !in.vkAlt) {
                     static const int kBtn[][3] = { { '1', 'D', 0 }, { '2', 'P', 1 }, { 0x13, 0x13, 1 }, { '3', 'O', 2 },
@@ -1313,6 +1323,7 @@ session:                                                 // Laden und Neues Spie
                         { '9', 'A', 8 }, { '0', 'Y', 0x15 }, { 0xdb, 'I', 0x16 } };
                     for (const auto& b : kBtn) if (k == b[0] || k == b[1]) ev.buttonClicked = b[2];
                     if (k >= 0x70 && k <= 0x7b) ev.buttonClicked = 9 + (k - 0x70);   // F1..F12 -> Knopf 9..20
+                    if (ev.buttonClicked >= 0 && ev.buttonClicked == hudState.lockedButton) ev.buttonClicked = -1;   // 1997 seg5:2f3f: F2
                     if (k == 'Q') ui::OpenEnde(quitBox, v.fb.w, v.fb.h);
                     if (k == 0x2d || k == 0x60) RotateView(v, map.game, 1);   // seg5:2d31 -> seg3:254d (Ursprungszelle bleibt)
                     if (k == 0x2e || k == 0x6e) RotateView(v, map.game, 3);

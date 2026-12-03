@@ -5,7 +5,7 @@ namespace HolidayPort
 {
     static class Version
     {
-        public const string Text = "1.0.0";
+        public const string Text = "1.1.0";
     }
 
     /// <summary>All player-facing strings, German and English. Windows' language decides unless the player picks one
@@ -85,6 +85,22 @@ namespace HolidayPort
             { "setup_failed", new[] { "Fehler: {0}", "Error: {0}" } },
             { "setup_running", new[] { "Bitte zuerst Holiday Island Port und den Starter schließen.", "Please close Holiday Island Port and its launcher first." } },
             { "setup_start", new[] { "Starter öffnen", "Open launcher" } },
+            { "setup_source", new[] { "Spieldaten übernehmen von", "Copy the game data from" } },
+            { "setup_source_size", new[] { "{0}  (noch {1} MB)", "{0}  ({1} MB to copy)" } },
+            { "setup_source_done", new[] { "{0}  (bereits übernommen)", "{0}  (already copied)" } },
+            { "setup_source_cd", new[] { "CD {0}", "CD {0}" } },
+            { "setup_source_none", new[] { "Kein Spiel gefunden: Ordner des Originals oder CD-Laufwerk wählen", "No game found: choose the original game folder or the CD drive" } },
+            { "setup_source_have", new[] { "Bereits übernommen (Ordner Spiel im Programmordner)", "Already copied (folder Spiel in the program folder)" } },
+            { "source_pick", new[] { "Ordner des Originalspiels oder CD-Laufwerk wählen", "Choose the original game folder or the CD drive" } },
+            { "source_invalid", new[] { "Dort liegt kein Holiday Island (DATA, GRAFIK und TEXTE fehlen).", "No Holiday Island there (DATA, GRAFIK and TEXTE are missing)." } },
+            { "data_copying", new[] { "Kopiere Spieldaten … {0} %", "Copying the game data … {0} %" } },
+            { "data_done", new[] { "Fertig. Holiday Island Port und die Spieldaten sind installiert.", "Done. Holiday Island Port and the game data are installed." } },
+            { "data_failed", new[] { "Port installiert, Spieldaten unvollständig: {0}", "Port installed, game data incomplete: {0}" } },
+            { "data_nogame", new[] { "Port installiert, ohne Spieldaten: im Starter unter „Spiel“ den Spielordner wählen.", "Port installed without game data: choose the game folder in the launcher under \"Game\"." } },
+            { "data_nospace", new[] { "Zu wenig Platz auf {0} (nötig: {1} MB).", "Not enough space on {0} ({1} MB needed)." } },
+            { "data_incomplete", new[] { "Spielordner {0} ist nach dem Kopieren unvollständig.", "Game folder {0} is incomplete after copying." } },
+            { "uninst_saves", new[] { "Eigene Spielstände ({0}) vorher sichern nach {1}", "Back up my save games ({0}) to {1} first" } },
+            { "setup_removed_saves", new[] { "Holiday Island Port wurde entfernt. Spielstände gesichert in {0}.", "Holiday Island Port has been removed. Save games backed up to {0}." } },
             { "shortcut_launcher", new[] { "Holiday Island Port", "Holiday Island Port" } },
             { "shortcut_uninstall", new[] { "Holiday Island Port entfernen", "Uninstall Holiday Island Port" } },
         };

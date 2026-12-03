@@ -31,7 +31,8 @@ static bool ReadInts(const std::string& line, int n, std::vector<long>& out) {
 HouseTables LoadHouseTables() {
     HouseTables t;
     std::vector<long> v;
-    std::vector<std::string> lines = ReadTextLines("DATA\\HAUSPREI.DAT");
+    // 1997 EXE (seg10:341c): UPGRADE\HAUSPREI.DAT replaces DATA\HAUSPREI.DAT in every game (pyramid 30000)
+    std::vector<std::string> lines = ReadTextLines(Extended() ? "UPGRADE\\HAUSPREI.DAT" : "DATA\\HAUSPREI.DAT");
     for (int i = 0; i < HouseTables::COUNT; i++) {
         if ((size_t)i >= lines.size() || !ReadInts(lines[(size_t)i], 3, v)) throw Error("HAUSPREI.DAT: Zeile " + std::to_string(i + 1) + " unlesbar");
         t.prices.push_back({ v[0], v[1], v[2] });
@@ -53,7 +54,7 @@ HouseTables LoadHouseTables() {
     for (size_t i = 1; i <= 8 && i < lines.size(); i++) t.timeUnits.push_back(lines[i]);
     t.timeUnits.resize(8);
     // SONSTIGE.TXT: Kopfzeile, Waehrungsfaktor, dann 24 Paare aus Schluessel und Text
-    lines = ReadTextLines("TEXTE\\SONSTIGE.TXT");
+    lines = ReadTextLines(data::OtherTextsPath());
     if (lines.size() < 2 || !ReadInts(lines[1], 1, v)) throw Error("SONSTIGE.TXT: Waehrungsfaktor fehlt");
     t.currencyFactor = v[0];
     for (size_t i = 0; i < 24; i++) t.otherTexts.push_back(3 + 2 * i < lines.size() ? lines[3 + 2 * i] : std::string());

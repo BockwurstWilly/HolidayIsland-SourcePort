@@ -6,8 +6,13 @@
 
 namespace data {
 
-Atlas LoadBmp(const std::string& name) {
-    std::vector<uint8_t> d = ReadFile("GRAFIK\\" + name);
+static Atlas Load(const std::string& relPath, const std::string& name);
+
+Atlas LoadBmp(const std::string& name) { return Load("GRAFIK\\" + name, name); }
+Atlas LoadBmpFile(const std::string& relPath) { return Load(relPath, relPath); }
+
+static Atlas Load(const std::string& relPath, const std::string& name) {
+    std::vector<uint8_t> d = ReadFile(relPath);
     if (d.size() < 54 || d[0] != 'B' || d[1] != 'M') throw Error(name + ": kein BMP");
     auto u32 = [&](size_t o) { uint32_t v; memcpy(&v, &d[o], 4); return v; };
     auto u16 = [&](size_t o) { uint16_t v; memcpy(&v, &d[o], 2); return v; };

@@ -13,6 +13,11 @@ struct BestenData {
     data::Atlas back, button, buttonPressed, radio, radioPressed, close, closePressed;
     std::vector<std::string> texts;              // HIGHSCOR.TXT (0 Titel, 1 Schliessen, 2 Loeschen, 3 Spielziele, 4..10
                                                  // Szenarien und Standardspiel, 11..15 Spaltenkoepfe)
+    // Extended version (1997 EXE, seg14): UPGRADE\HIGHSCO2.BMP as background, 13 small option fields
+    // (UPGRADE\STRAKN2.BMP / STRAKN2P.BMP), names of the scenarios 8..13 from UPGRADE\HIGHSCO2.TXT
+    bool extended = false;
+    data::Atlas radio2, radio2Pressed;
+    std::vector<std::string> extNames;
 };
 
 BestenData LoadBestenData();                     // wirft data::Error
@@ -20,9 +25,11 @@ BestenData LoadBestenData();                     // wirft data::Error
 struct Bestenliste {
     bool visible = false;
     int left = 0, top = 0;
-    int goal = 0;                                // DS:6EE8: 0 Standardspiel, 1..6 Szenario
+    int goal = 0;                                // DS:6EE8: 0 Standardspiel, 1..6 Szenario (1997 DS:7710: also 8..13)
     int pressed = 0;                             // 1 Schliessfeld, 2 Schliessen, 3 Loeschen
     std::vector<uint8_t> table;                  // DS:6EE4, Inhalt von HIGHSCOR.WAV
+    // Extended version: UPGRADE\HIGHSCO2.WAV, same layout; slot k = goal 7 + k (8..13), slot 0 unused (seg14:1c83)
+    std::vector<uint8_t> table2;
 };
 
 // seg9:2579 / 2bf0: Tabelle lesen, Ziel = DS:006E (Spielziel des laufenden Spiels)

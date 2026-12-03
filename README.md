@@ -22,20 +22,21 @@ Unofficial fan project; you need your own installation of the original game. Ger
 | Movies | own Cinepak and MS-ADPCM decoder: intro, news movies, end movies |
 | Sound | all 42 sounds at the original's moments, speech in the news window, MIDI music through Windows' MIDI output, volumes from the game's options |
 | Original bugs | fixed only behind switches; "As the original" turns every fix off |
-| Install | per user to `%LOCALAPPDATA%\Programs`, no admin rights, no runtimes to install; uninstall removes everything it added |
+| Install | per user to `%LOCALAPPDATA%\Programs`, no admin rights, no runtimes to install; the setup copies the game data from your installation and/or the CD; uninstall removes everything it added |
+| Relaunch 1997 | the extended version ("Erweiterte Version") is detected by its `UPGRADE` folder: twelve scenarios, "B & B only", second high score list, deleting save games and the 1997 behaviour changes; its save games load as well |
 
 ## Installation
 
 1. Download the release ZIP from [Releases](https://github.com/BockwurstWilly/HolidayIsland-SourcePort/releases), unpack it, run
    `HolidayPort_Setup.exe` and click **Install**.
-2. Start **Holiday Island Port** from the Start menu. The launcher finds the original installation (the folder with
-   `HOLIDAY.EXE`, `DATA`, `GRAFIK`, `TEXTE`); otherwise pick it under *Game → Game folder*.
-3. **PLAY.** Running the setup again updates the port and keeps the settings.
-4. Uninstall through *Settings → Apps* or the Start menu entry *Uninstall Holiday Island Port*. The original game and
-   its save games stay untouched.
-
-If the original was installed as a minimal installation (movies on the CD), copy the CD's folders into the game
-folder; without them the game runs without movies.
+   The setup copies the game data into the subfolder `Spiel` of the installation: from the original installation
+   (the folder with `HOLIDAY.EXE`, `DATA`, `GRAFIK`, `TEXTE`) and/or the CD or a mounted CD image (movies of a
+   minimal installation come from the CD). *Change …* picks another source or target folder.
+2. Start **Holiday Island Port** from the Start menu and press **PLAY**.
+3. Running the setup again updates the port, keeps settings and save games and only adds missing game data.
+4. Uninstall through *Settings → Apps* or the Start menu entry *Uninstall Holiday Island Port*. It removes the copied
+   game data; the box *Back up my save games … first* (on by default) copies the save games to
+   `Documents\Holiday Island Spielstände`. The original game is never changed.
 
 ## Controls
 
@@ -70,7 +71,8 @@ powershell -ExecutionPolicy Bypass -File setup\e2e.ps1           # install / upd
   (`C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools`); adjust the path at the top of the scripts
   otherwise.
 - The version is in `launcher/common/Text.cs` (`Version.Text`), the `AssemblyInfo.cs` files and `setup/README.txt`.
-- Setup switches: `/install /uninstall /dir="…" /silent /nodesktop /nostartmenu /lang=de|en`.
+- Setup switches: `/install /uninstall /dir="…" /silent /nodesktop /nostartmenu /lang=de|en /source="…" /nodata
+  /savesto="…" /snapshot=<file.png>`.
   Launcher: `/play`, `/lang=de|en`, `/snapshot=<folder>` (renders every page to PNG).
 - `holiday_port.exe` options for testing without a window: `--data <game folder> --map maps\tutorial.map
   --screenshot <file.bmp>` (with `SDL_VIDEODRIVER=dummy`).
@@ -110,11 +112,13 @@ Game files are not part of the repository; the port reads them from your own ins
 ## Deutsch (Kurzfassung)
 
 Nachbau von Holiday Island (Sunflowers, 1996) für Windows 10/11 in C++/SDL3, nach dem Code des Originals und Takt
-für Takt mit ihm verglichen – mit Filmen, Geräuschen, Sprache und Musik, in hoher Auflösung. Benötigt eine eigene
-Installation des Originals.
+für Takt mit ihm verglichen – mit Filmen, Geräuschen, Sprache und Musik, in hoher Auflösung. Benötigt das Original
+(Installation und/oder CD); die Erweiterte Version von 1997 (Ordner `UPGRADE`) wird erkannt und mit allen zwölf
+Szenarien gespielt.
 
 Installation: Release-ZIP von [Releases](https://github.com/BockwurstWilly/HolidayIsland-SourcePort/releases) entpacken,
 `HolidayPort_Setup.exe` starten, „Installieren“, dann den Starter „Holiday Island Port“ öffnen und „SPIELEN“. Das
-Setup braucht keine Administratorrechte und entfernt sich wieder vollständig. Anleitung für Spieler (Deutsch und Englisch): `setup/README.txt`.
+Setup übernimmt die Spieldaten von der Installation und/oder der CD, braucht keine Administratorrechte und entfernt
+sich wieder vollständig (Spielstände auf Wunsch vorher gesichert). Anleitung für Spieler (Deutsch und Englisch): `setup/README.txt`.
 
 Bauen: Visual Studio Build Tools 2022, dann `build.bat` (holt SDL3 3.4.20 selbst) und `setup\build.ps1`.

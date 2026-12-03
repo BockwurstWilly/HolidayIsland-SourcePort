@@ -5,6 +5,8 @@
 #include "midi.h"
 #include "midi_out.h"
 #include <SDL3/SDL.h>
+#include <cstdio>
+#include <cstdlib>
 #include <deque>
 #include <mutex>
 
@@ -32,6 +34,11 @@ public:
     uint64_t fxClock = 0;
     float fxGain = 1.0f;
     MidiOut midi;
+    // Diagnosis (env HOLIDAY_AUDIO_LOG=<file>): start of speech/film voices with gain and the peak each one put into
+    // the device stream (after gain), to tell "not played" from "played too quietly"
+    FILE* log = nullptr;
+    int peak[CH_COUNT] = {};
+    uint64_t mixed = 0;                // samples handed to the device
 
     static void SDLCALL Callback(void* user, SDL_AudioStream* s, int additional, int) {
         auto* self = (SdlBackend*)user;
@@ -45,7 +52,7 @@ public:
     void Mix(int16_t* out, int n) {
         std::vector<int> acc((size_t)n, 0);
         std::lock_guard<std::mutex> lk(mu);
-        auto mixVoice = [&](Voice& vo) {
+        auto mixVoice = [&](Voice& vo, int ch) {
             const int g = (int)(vo.gain * 256 + 0.5f);
             if (vo.isStream) {
                 for (int i = 0; i < n && !vo.stream.empty(); i++) { acc[(size_t)i] += vo.stream.front() * g >> 8; vo.stream.pop_front(); }
@@ -56,13 +63,20 @@ public:
             const uint64_t step = ((uint64_t)vo.pcm->rate << 32) / OUT_RATE;
             for (int i = 0; i < n; i++) {
                 const uint64_t k = vo.pos >> 32;
-                if (k >= s.size()) { vo.pcm.reset(); break; }
-                acc[(size_t)i] += s[(size_t)k] * g >> 8;
+                if (k >= s.size()) {
+                    vo.pcm.reset();
+                    if (log && ch > 0) { fprintf(log, "%.2f s Kanal %d fertig, Spitze %d\n", (double)(mixed + (uint64_t)i) / OUT_RATE, ch, peak[ch]); fflush(log); }
+                    break;
+                }
+                const int x = s[(size_t)k] * g >> 8;
+                if (log && ch > 0 && (x > peak[ch] || -x > peak[ch])) peak[ch] = x < 0 ? -x : x;
+                acc[(size_t)i] += x;
                 vo.pos += step;
             }
         };
-        for (int c = 0; c < CH_COUNT; c++) if (c != CH_EFFECT) mixVoice(v[c]);
-        for (Voice& vo : fx) { vo.gain = fxGain; mixVoice(vo); }
+        for (int c = 0; c < CH_COUNT; c++) if (c != CH_EFFECT) mixVoice(v[c], c);
+        for (Voice& vo : fx) { vo.gain = fxGain; mixVoice(vo, 0); }
+        mixed += (uint64_t)n;
         for (int i = 0; i < n; i++) out[i] = (int16_t)(acc[(size_t)i] < -32768 ? -32768 : acc[(size_t)i] > 32767 ? 32767 : acc[(size_t)i]);
     }
 
@@ -77,6 +91,12 @@ public:
             }
             fx[k].pcm = std::move(pcm); fx[k].pos = 0; fxAge[k] = ++fxClock; fxGain = gain;
             return;
+        }
+        if (log) {
+            fprintf(log, "%.2f s Kanal %d Start, %.2f s lang, Lautstaerke %.2f\n", (double)mixed / OUT_RATE, ch,
+                    pcm ? (double)pcm->s.size() / pcm->rate : 0.0, gain);
+            fflush(log);
+            peak[ch] = 0;
         }
         v[ch].isStream = false; v[ch].stream.clear();
         v[ch].pcm = std::move(pcm); v[ch].pos = 0; v[ch].gain = gain;
@@ -136,6 +156,7 @@ bool InitSdlAudio(std::string& error) {
     spec.format = SDL_AUDIO_S16; spec.channels = 1; spec.freq = OUT_RATE;
     b->st = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &SdlBackend::Callback, b);
     if (!b->st) { error = SDL_GetError(); delete b; return false; }
+    if (const char* f = getenv("HOLIDAY_AUDIO_LOG")) b->log = fopen(f, "w");
     SDL_ResumeAudioStreamDevice(b->st);
     g_sdl = b;
     SetBackend(b);
@@ -146,6 +167,7 @@ void ShutdownSdlAudio() {
     if (!g_sdl) return;
     SetBackend(nullptr);
     SDL_DestroyAudioStream(g_sdl->st);
+    if (g_sdl->log) fclose(g_sdl->log);
     delete g_sdl;
     g_sdl = nullptr;
     SDL_QuitSubSystem(SDL_INIT_AUDIO);

@@ -30,6 +30,7 @@ struct Hud {
 struct HudState {
     int hoverButton = -1;      // Werkzeugknopf unter der Maus
     int pressedButton = -1;    // gedrueckt gehaltener Werkzeugknopf
+    int lockedButton = -1;     // tool button that does not react (extended version, B & B only: 10, seg4:363c)
     int activeButton = 22;     // eingerasteter Knopf (DS:651A): offene Baumenue-Rubrik, sonst 22 = Infomodus (DS:6056 = 0x16)
     // Das Original fuehrt DS:651A[0..22] und zeichnet bei jeder Aenderung die Leiste neu: einrasten seg3:2ac7, loesen
     // seg3:2ade, beide -> seg3:2af5 (alle 23 Knoepfe: gedrueckt seg11:0002, sonst seg11:0074); seg3:2bc4 loest Knopf n und

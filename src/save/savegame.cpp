@@ -89,7 +89,9 @@ void Put(Bytes& out, const Bytes& b) { out.insert(out.end(), b.begin(), b.end())
 void SaveGame::Parse(const Bytes& file, const std::string& name) {
     Reader r(file, name);
     version = r.Take(6, "Versionsstring");
-    if (memcmp(version.data(), "\x05" "1.000", 6) != 0) throw data::Error(name + ": unerwartetes Format (erwartet Version 1.000)");
+    // 1996 EXE writes "1.000", the 1997 EXE (extended version) "1.100"; the layout is the same
+    if (memcmp(version.data(), "\x05" "1.000", 6) != 0 && memcmp(version.data(), "\x05" "1.100", 6) != 0)
+        throw data::Error(name + ": unerwartetes Format (erwartet Version 1.000 oder 1.100)");
     fields.assign((size_t)kFieldCount, Bytes());
     for (auto& l : lists) l.clear();
     newLodgingFront = newBusinessFront = 0;

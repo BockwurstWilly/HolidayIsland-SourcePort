@@ -13,6 +13,7 @@ namespace ui {
 struct DateiData {
     data::Atlas back, close, closePressed, buttonPressed, list, up, upPressed, down, downPressed;
     std::string title, load, save, newGame, quit, ok, cancel;   // SONSTIGE.TXT (Texte 6, 7, 8, 9, 10, 3, 4 der _TXT-Liste)
+    std::string del;                                            // extended version: text 24 "Loeschen"
 };
 
 DateiData LoadDateiData();                  // wirft data::Error
@@ -41,6 +42,7 @@ struct DateimenueEvents {
     bool newGame = false;                   // Neues Spiel (seg3:25dc)
     bool quit = false;                      // Beenden (das Original fragt im Formular DS:6612 nach)
     std::string message;                    // Meldung (das Original zeigt ein Meldungsfenster)
+    std::string askDelete;                  // extended version: delete this save game after confirmation (seg9:110c)
 };
 // vk/shift: virtueller Tastencode dieses Frames (platform::Input::vk). Speichern schreibt `g` nach MAPS\NAME.map.
 DateimenueEvents UpdateDateimenue(Dateimenue& d, const save::SaveGame& g, int mx, int my, bool pressed, bool released,
@@ -50,5 +52,7 @@ void DrawDateimenue(render::Framebuffer& fb, const Dateimenue& d, const DateiDat
 bool WriteSaveGame(const save::SaveGame& g, const std::string& name);
 // seg9:10e5 / seg8:3983: Namen der Spielstaende in MAPS (ohne .map) in der Reihenfolge des Originals
 std::vector<std::string> ListSaveGames();
+// 1997 seg9:11a5: delete MAPS\<name>.map (after "Wirklich loeschen?" was confirmed) and read the list again
+void DeleteSaveGame(Dateimenue& d, const std::string& name);
 
 }

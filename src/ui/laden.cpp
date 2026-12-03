@@ -44,7 +44,7 @@ LadenData LoadLadenData() {
     d.list = data::LoadBmp("DATLISTE.BMP");
     d.up = data::LoadBmp("DATUP.BMP"); d.upPressed = data::LoadBmp("DATUPPR.BMP");
     d.down = data::LoadBmp("DATDOW.BMP"); d.downPressed = data::LoadBmp("DATDOWPR.BMP");
-    const std::vector<std::string> s = data::ReadTextLines("TEXTE\\SONSTIGE.TXT");
+    const std::vector<std::string> s = data::ReadTextLines(data::OtherTextsPath());
     if (s.size() > 3 + 2 * 7) d.load = s[3 + 2 * 7];
     return d;
 }

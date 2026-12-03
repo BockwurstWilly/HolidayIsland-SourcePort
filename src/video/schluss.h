@@ -27,7 +27,8 @@ namespace video {
 
 struct SchlussData {
     data::Atlas frame, picture, button, buttonPressed;
-    std::vector<std::string> texts;   // TEXTE\SCHLUSS.TXT
+    std::vector<std::string> texts;   // TEXTE\SCHLUSS.TXT (extended version: UPGRADE\SCHLUSS.TXT)
+    bool extended = false;            // data::Extended(): 14 instead of 8 lines per goal block
 };
 SchlussData LoadSchlussData();         // fehlende Dateien: leer
 

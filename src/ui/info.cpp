@@ -1,4 +1,5 @@
 #include "info.h"
+#include "../data/files.h"
 
 namespace ui {
 
@@ -23,7 +24,8 @@ bool InClose(int x, int y) { return x >= 0 && y >= 0 && x <= 16 && y <= 16; }   
 
 InfoData LoadInfoData() {
     InfoData d;
-    d.back = data::LoadBmp("CREDITS.BMP");
+    // 1997 EXE seg8:3925 (old seg7:3c42): UPGRADE\CREDITS.BMP instead of GRAFIK\CREDITS.BMP
+    d.back = data::Extended() ? data::LoadBmpFile("UPGRADE\\CREDITS.BMP") : data::LoadBmp("CREDITS.BMP");
     d.close = data::LoadBmp("CLOSE.BMP"); d.closePressed = data::LoadBmp("CLOSEPRE.BMP");
     return d;
 }

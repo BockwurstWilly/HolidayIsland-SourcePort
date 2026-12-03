@@ -86,7 +86,7 @@ Hud LoadHud() {                                                  // Hauptschirm 
     h.helpBox = data::LoadBmp("HELP.BMP");
     h.font = LoadFont();
     for (const std::string& l : data::ReadTextLines("TEXTE\\MONATE.TXT")) if (!l.empty()) h.months.push_back(l);
-    std::vector<std::string> other = data::ReadTextLines("TEXTE\\SONSTIGE.TXT");
+    std::vector<std::string> other = data::ReadTextLines(data::OtherTextsPath());
     for (size_t i = 0; i < other.size(); i++)
         if (other[i].find("ButtontoTextHilfetexte") != std::string::npos) {
             for (size_t k = 1; k <= TOOL_BUTTONS && i + k < other.size(); k++) h.buttonHelp.push_back(other[i + k]);
@@ -115,6 +115,7 @@ HudEvents UpdateHud(HudState& st, int W, int H, int mx, int my, bool down, bool 
     ev.mouseOverFrame = my < HUD_HEIGHT || my >= H - HUD_BOTTOM || mx >= W - HUD_RIGHT;
     st.hoverButton = -1;
     for (int n = 0; n < TOOL_BUTTONS; n++) if (ButtonRect(n).Has(mx, my)) st.hoverButton = n;
+    if (st.hoverButton == st.lockedButton) st.hoverButton = -1;      // 1997 seg4:363c: 0x17 = no button (no click, no help)
     int arrow = -1;
     for (int a = 0; a < 4; a++) if (ArrowRect(a, W, H).Has(mx, my)) arrow = a;
     bool onCorner = CornerRect(W, H).Has(mx, my);

@@ -20,7 +20,7 @@ struct NewIslandSettings {
     int relief = 0;         // DS:008E, 0..4
     int land = 0;           // DS:0090, 0..4
     int rivers = 0;         // DS:0092, 0..10
-    int scenario = 0;       // DS:006E, 0 Standardspiel, 1..6 Szenario aus SZENARIO.TXT
+    int scenario = 0;       // DS:006E, 0 Standardspiel, 1..6 Szenario aus SZENARIO.TXT (extended version: also 8..13)
 };
 
 // Neues Spiel: laedt MAPS\tutorial.map als Geruest, erzeugt die Insel (seg23:52d4) und setzt die Spielwerte

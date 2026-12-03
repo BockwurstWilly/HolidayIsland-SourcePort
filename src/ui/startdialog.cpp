@@ -32,6 +32,12 @@ const Label kLabels[] = {
 };
 const int kFormY[3] = { 240, 260, 280 };                         // Atoll, Inselgruppe, Eine Insel (x 18)
 const int kScenarioX[6] = { 18, 18, 179, 179, 339, 339 }, kScenarioY[6] = { 220, 240, 220, 240, 220, 240 };
+// Extended version (1997 FormCreate seg12:378f, fields seg26:072c): 12 scenario fields 13 high in four columns
+// (x 5/119/251/374, widths 111/129/120/120) and three rows (y 219/236/253); field k is scenario 1..6, 8..13
+// (callbacks seg12:1613..1d3e and 1ead..25d8 set DS:006E; 7 is not selectable)
+const int kExtX[4] = { 5, 119, 251, 374 }, kExtW[4] = { 111, 129, 120, 120 }, kExtY[3] = { 219, 236, 253 };
+enum { EXT_FIELDS = 12, EXT_H = 13 };
+int ExtScenario(int k) { return k < 6 ? k + 1 : k + 2; }
 
 void Blit(render::Framebuffer& fb, const data::Atlas& a, int sx, int sy, int w, int h, int dx, int dy) {
     for (int y = 0; y < h; y++) {
@@ -76,6 +82,20 @@ StartData LoadStartData() {                                       // seg12:1ed0 
     d.close = data::LoadBmp("CLOSE.BMP"); d.closePressed = data::LoadBmp("CLOSEPRE.BMP");
     std::vector<std::string> t = data::ReadTextLines("TEXTE\\START.TXT");
     for (size_t k = 0; k < 27; k++) d.texts[k] = k < t.size() ? t[k] : std::string();
+    if (data::Extended()) {
+        // 1997 EXE, seg12:2c38: only UPGRADE\SZENARIO.TXT is read (TEXTE\SZENARIO.TXT no longer): 6 pairs, line 13
+        // "Standardspiel", 6 more pairs (scenarios 8..13); bitmaps seg12:05cf (STARTSZ1) and seg12:3cbb/3ce6 (STRAKN2/2P)
+        d.extended = true;
+        d.scenarioBack = data::LoadBmpFile("UPGRADE\\STARTSZ1.BMP");
+        d.radio2 = data::LoadBmpFile("UPGRADE\\STRAKN2.BMP"); d.radio2Pressed = data::LoadBmpFile("UPGRADE\\STRAKN2P.BMP");
+        std::vector<std::string> z = data::ReadTextLines("UPGRADE\\SZENARIO.TXT");
+        auto line = [&](size_t i) { return i < z.size() ? z[i] : std::string(); };
+        for (size_t k = 0; k < 7; k++)
+            for (size_t j = 0; j < 2; j++) d.scenarios[k][j] = k < 6 ? line(2 * k + j) : (j == 0 ? line(12) : std::string());
+        for (size_t k = 0; k < 6; k++)
+            for (size_t j = 0; j < 2; j++) d.extScenarios[k][j] = line(13 + 2 * k + j);
+        return d;
+    }
     std::vector<std::string> z = data::ReadTextLines("TEXTE\\SZENARIO.TXT");
     for (size_t k = 0; k < 7; k++)
         for (size_t j = 0; j < 2; j++) d.scenarios[k][j] = 2 * k + j < z.size() ? z[2 * k + j] : std::string();
@@ -124,7 +144,12 @@ StartEvents UpdateStartDialog(StartDialog& d, const StartData& data, int mx, int
         } else {
             // Szenariofelder: Rueckrufe seg12:14a5/1584/1663/1742/1821/1900 setzen DS:006E = 1..6, zeichnen die Felder
             // (seg25:06fe) und die Beschreibung (DS:69CE ff.) neu
-            for (int k = 0; k < 6; k++) if (In(x, y, kScenarioX[k], kScenarioY[k], 130, 16)) s.scenario = k + 1;   // DS:006E
+            if (data.extended) {
+                for (int k = 0; k < EXT_FIELDS; k++)
+                    if (In(x, y, kExtX[k / 3], kExtY[k % 3], kExtW[k / 3], EXT_H)) s.scenario = ExtScenario(k);
+            } else {
+                for (int k = 0; k < 6; k++) if (In(x, y, kScenarioX[k], kScenarioY[k], 130, 16)) s.scenario = k + 1;   // DS:006E
+            }
         }
         for (int b = 0; b < 4; b++)
             if (In(x, y, kButtons[b].x, kButtons[b].y, kButtons[b].w, kButtons[b].h)) d.pressed = b;
@@ -181,6 +206,20 @@ void DrawStartDialog(render::Framebuffer& fb, const StartDialog& d, const StartD
         }
         label(304, 220, 16, 1, std::to_string(s.computers), FONT_BLACK);   // Zahl der Computergegner
         button(1, data.texts[23]);                                  // Szenarien
+    } else if (data.extended) {
+        for (int k = 0; k < EXT_FIELDS; k++) {                      // 1997: seg26:072c, drawn by seg3:2523
+            const int fx = kExtX[k / 3], fy = kExtY[k % 3], fw = kExtW[k / 3], v = ExtScenario(k);
+            const bool sel = s.scenario == v;
+            Blit(fb, sel ? data.radio2Pressed : data.radio2, 0, 0, EXT_H, EXT_H, ox + fx, oy + fy);
+            // seg3:2523: text at x + h + 5, y + (h - 12) / 2, width w - h - 3; selected in colour +0x118 (white)
+            const std::string& name = v <= 6 ? data.scenarios[v - 1][0] : data.extScenarios[v - 8][0];
+            DrawTextBox(fb, font, ox + fx + EXT_H + 5, oy + fy + (EXT_H - 12) / 2, fw - EXT_H - 3, 0, name,
+                        sel ? FONT_WHITE : FONT_BLACK);
+        }
+        // description label (seg26:02a2): x 16, y 269, 468 x 30, centred, white (1996: y 260, 468 x 37)
+        if (s.scenario >= 1 && s.scenario <= 6) label(16, 269, 468, 1, data.scenarios[s.scenario - 1][1], FONT_WHITE);
+        else if (s.scenario >= 8 && s.scenario <= 13) label(16, 269, 468, 1, data.extScenarios[s.scenario - 8][1], FONT_WHITE);
+        button(1, data.scenarios[6][0]);                            // Standardspiel (UPGRADE\SZENARIO.TXT line 13)
     } else {
         for (int k = 0; k < 6; k++) {                               // seg25:072c, Text bei x+32
             Blit(fb, s.scenario == k + 1 ? data.radioPressed : data.radio, 0, 0, 16, 16, ox + kScenarioX[k], oy + kScenarioY[k]);

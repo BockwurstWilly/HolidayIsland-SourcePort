@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -10,6 +11,9 @@ namespace HolidayPort
     /// HolidayPort_Setup.exe [/install | /uninstall] [/dir="..."] [/silent] [/nodesktop] [/nostartmenu] [/lang=de|en]
     /// Without /install or /uninstall the setup window opens. /silent writes a log to %TEMP%\HolidayPort_Setup.log
     /// and returns 0 on success, 1 on error (for tests).
+    /// /install also copies the game data into the subfolder Spiel, from the installation of the original and the
+    /// CD it finds (/source="..." names the source instead, /nodata skips it). /uninstall removes the data as well;
+    /// /savesto="..." backs up the save games there first. /snapshot="x.png" renders the window and exits.
     /// </summary>
     static class Program
     {
@@ -64,8 +68,18 @@ namespace HolidayPort
                     try
                     {
                         var inst = new Installer(line => { w.WriteLine(line); w.Flush(); });
-                        if (install) inst.Install(dir, !Has(args, "/nodesktop"), !Has(args, "/nostartmenu"));
-                        else inst.Uninstall(dir);
+                        if (uninstall)
+                        {
+                            inst.Uninstall(dir, Arg(args, "/savesto="));
+                            return 0;
+                        }
+                        var source = Arg(args, "/source=");
+                        if (source != null && !GameDir.Valid(source)) throw new IOException("no Holiday Island in " + source);
+                        var sources = source != null ? new List<string> { source }
+                                    : Has(args, "/nodata") ? new List<string>() : GameData.FindSources(dir);
+                        inst.Install(dir, !Has(args, "/nodesktop"), !Has(args, "/nostartmenu"), sources.Count > 0);
+                        if (sources.Count > 0)
+                            SetupForm.CopyData(dir, sources, null, line => { w.WriteLine(line); w.Flush(); });
                         return 0;
                     }
                     catch (Exception ex)
@@ -75,7 +89,19 @@ namespace HolidayPort
                     }
                 }
             }
-            Application.Run(new SetupForm(dir, uninstall));
+            var form = new SetupForm(dir, uninstall);
+            var snap = Arg(args, "/snapshot=");
+            if (snap != null)
+            {
+                // render the window to a PNG and exit: off screen and without activation (tests, documentation)
+                form.Silent = true;
+                form.StartPosition = FormStartPosition.Manual;
+                form.Location = new System.Drawing.Point(-32000, -32000);
+                form.Opacity = 0;
+                form.ShowInTaskbar = false;
+                form.Shown += (o, e) => { form.Snapshot(snap); form.Close(); };
+            }
+            Application.Run(form);
             return 0;
         }
 

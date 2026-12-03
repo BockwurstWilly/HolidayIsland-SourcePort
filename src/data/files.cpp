@@ -1,5 +1,6 @@
 #include "files.h"
 #include <cstdio>
+#include <filesystem>
 
 namespace data {
 
@@ -28,5 +29,18 @@ std::vector<uint8_t> ReadFile(const std::string& relPath) {
     if (got != (size_t)n) throw Error("Lesefehler: " + p);
     return d;
 }
+
+bool Extended() {
+    static std::string checked;
+    static bool result = false;
+    if (checked != g_dir) {                    // cache per data folder (SetDataDir may change it)
+        std::error_code ec;
+        result = std::filesystem::is_directory(std::filesystem::path(g_dir) / "UPGRADE", ec);
+        checked = g_dir;
+    }
+    return result;
+}
+
+std::string OtherTextsPath() { return Extended() ? "UPGRADE\\SONSTIGE.TXT" : "TEXTE\\SONSTIGE.TXT"; }
 
 }

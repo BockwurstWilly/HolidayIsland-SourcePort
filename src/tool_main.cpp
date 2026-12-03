@@ -199,6 +199,7 @@ static int Sim(const std::string& rel, int days, const char* out, uint32_t seed,
            map.game.lists[3].size());
     if (sim.openEffects) printf("  ACHTUNG: %ld Ereignisse/Aktionen, deren Wirkung noch nicht nachgebaut ist\n", sim.openEffects);
     if (sim.messages) printf("  %ld Meldungen (Fenster sofort geschlossen)\n", sim.messages);
+    if (map.game.gameEnded) printf("  Spiel beendet: Ziel %s (DS:0071 = %d)\n", map.game.U8(0x0071) ? "erreicht" : "verfehlt", map.game.U8(0x0071));
     for (const save::Bytes& s : map.game.lists[3])
         printf("  Baustelle %d,%d Gebaeude %d Rest %d\n", s[1] | s[2] << 8, s[3] | s[4] << 8, s[7], (int16_t)(s[5] | s[6] << 8));
     if (out) {
@@ -305,7 +306,9 @@ int main(int argc, char** argv) {
                     game::AuctionOfferPosted(auction);
                     game::AuctionEvents ev;
                     game::AuctionTimer2(map, gd, h, rng, auction, false, ev);
-                    fprintf(stderr, "Versteigerung nach Takt %d: Fenster %d, ohne Fenster %d\n", t + 1, ev.opened ? 1 : 0, ev.noWindow ? 1 : 0);
+                    fprintf(stderr, "Versteigerung nach Takt %d: Fenster %d, ohne Fenster %d, Gebote 2..8:", t + 1, ev.opened ? 1 : 0, ev.noWindow ? 1 : 0);
+                    for (int p = 2; p <= 8; p++) fprintf(stderr, " %d", auction.bids[p]);   // DS:6552.. (seg22:0373)
+                    fputc('\n', stderr);
                 };
                 if (auctionMode == 0) runAuction();
                 printf("%u %08x %u %u\n", map.game.U16(0x009e), rng.seed, map.game.U16(0x6ff4), map.game.U8(0x0067));

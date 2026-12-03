@@ -1,4 +1,5 @@
 #include "ende.h"
+#include "../data/files.h"
 #include "../data/housedata.h"
 #include "../audio/audio.h"
 #include <algorithm>
@@ -33,7 +34,7 @@ EndeData LoadEndeData() {
     d.back = data::LoadBmp("EXITFORM.BMP");
     d.buttonPressed = data::LoadBmp("BILBUTPR.BMP");
     d.closePressed = data::LoadBmp("CLOSEPRE.BMP");
-    const std::vector<std::string> s = data::ReadTextLines("TEXTE\\SONSTIGE.TXT");   // DS:734E, 256 Bytes je Text
+    const std::vector<std::string> s = data::ReadTextLines(data::OtherTextsPath());   // DS:734E, 256 Bytes je Text
     auto text = [&](size_t k) { const size_t i = 3 + 2 * k; return i < s.size() ? s[i] : std::string(); };
     d.title = text(1); d.label = text(2); d.ok = text(3); d.cancel = text(4);
     return d;

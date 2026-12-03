@@ -39,7 +39,10 @@ SchlussData LoadSchlussData() {
     try { d.frame = data::LoadBmp("SCHLRAHM.BMP"); } catch (const data::Error&) {}
     try { d.picture = data::LoadBmp("SCHLUSS.BMP"); } catch (const data::Error&) {}
     try { d.button = data::LoadBmp("SCHLKN.BMP"); d.buttonPressed = data::LoadBmp("SCHLKNPR.BMP"); } catch (const data::Error&) {}
-    try { d.texts = data::ReadTextLines("TEXTE\\SCHLUSS.TXT"); } catch (const data::Error&) {}   // seg14:0288 (Zeilen ueberspringen seg14:023a)
+    // seg14:0288 (Zeilen ueberspringen seg14:023a); the 1997 EXE (seg15:0294) reads UPGRADE\SCHLUSS.TXT, which has
+    // 6 more lines in each goal block (won / lost) for the scenarios 8..13
+    d.extended = data::Extended();
+    try { d.texts = data::ReadTextLines(d.extended ? "UPGRADE\\SCHLUSS.TXT" : "TEXTE\\SCHLUSS.TXT"); } catch (const data::Error&) {}
     return d;
 }
 
@@ -54,7 +57,12 @@ void StartSpielende(Schluss& s, save::SaveGame& g) {
     s.goal = g.U8(0x006e);
     static const char* const kFilms[7] = { "ABrente.avi", "ABgeld.avi", "ABleute.avi", "ABking.avi", "ABluxus.avi",
                                            "ABsurfer.avi", "ABoeko.avi" };
-    const char* film = s.won ? (s.goal >= 0 && s.goal < 7 ? kFilms[s.goal] : nullptr) : "ABPleite.avi";
+    // Extended version (1997 EXE seg15:14cc, table cs:0x1269): films of the scenarios 8..13
+    static const char* const kExtFilms[6] = { "ABFries.avi", "ABCamper.avi", "ABBBonly.avi", "ABPRWund.avi", "ABHurry.avi",
+                                              "ABChalle.avi" };
+    const char* won = s.goal >= 0 && s.goal < 7 ? kFilms[s.goal]
+                    : s.goal >= 8 && s.goal <= 13 && data::Extended() ? kExtFilms[s.goal - 8] : nullptr;
+    const char* film = s.won ? won : "ABPleite.avi";
     audio::MixerOff();                                               // seg21:2518
     audio::SetSpecialMusic(true);
     s.musicRunning = audio::PlayMusicFile(s.won ? "gewonn.mid" : "pleite.mid");
@@ -135,17 +143,20 @@ void DrawSchluss(render::Framebuffer& fb, const Schluss& s, const SchlussData& d
     ui::DrawTextBox(fb, font, ox + 16, oy + 2, 416, 1, line(1), ui::FONT_YELLOW);
     ui::DrawTextBox(fb, font, ox + 32, oy + 32 + 2, 400, 1, line(2), ui::FONT_BLACK);
     ui::DrawTextBox(fb, font, ox + 32, oy + 74 + 2, 400, 1, line(s.cheated ? 5 : s.won ? 3 : 4), ui::FONT_BLACK);
-    if (!s.cheated && s.goal >= 0 && s.goal <= 7) {
-        // Ziel 0..6 und 7 (Tutorial): gewonnen Zeilen 6, 8..13 und 7; verloren 14, 16..21 und 15
-        const size_t n = s.goal == 7 ? (s.won ? 7 : 15) : s.goal == 0 ? (s.won ? 6 : 14) : (size_t)(s.won ? 7 : 15) + (size_t)s.goal;
-        ui::DrawTextBox(fb, font, ox + 32, oy + 116 + 2, 400, 1, line(n), ui::FONT_BLACK);
+    // Ab Zeile 6 zwei Bloecke Zieltexte, gewonnen und verloren. 1996: je 8 Zeilen (Ziel 0, Tutorial 7, Ziele 1..6);
+    // 1997 (seg15:0412, Sprungtabelle cs:0x276): je 14 Zeilen, Ziele 8..13 angehaengt (Zeile im Block = Ziel).
+    const size_t block = d.extended ? 14 : 8, after = 6 + 2 * block;   // erste Zeile nach den Bloecken (1996: 22, 1997: 34)
+    const int maxGoal = d.extended ? 13 : 7;
+    if (!s.cheated && s.goal >= 0 && s.goal <= maxGoal) {
+        const size_t k = s.goal == 0 ? 0 : s.goal == 7 ? 1 : s.goal <= 6 ? (size_t)s.goal + 1 : (size_t)s.goal;
+        ui::DrawTextBox(fb, font, ox + 32, oy + 116 + 2, 400, 1, line(6 + (s.won ? 0 : block) + k), ui::FONT_BLACK);
     }
-    if (s.won && s.highscore) ui::DrawTextBox(fb, font, ox + 16, oy + 268 + 2, 400, 1, line(28), ui::FONT_BLACK);
+    if (s.won && s.highscore) ui::DrawTextBox(fb, font, ox + 16, oy + 268 + 2, 400, 1, line(after + 6), ui::FONT_BLACK);
     for (int k = 0; k < 4; k++) {
         if (!ButtonVisible(s, k)) continue;
         const bool p = s.pressed == k;
         Blit(fb, p ? d.buttonPressed : d.button, 0, 0, BTN_W, BTN_H, ox + kBtnX[k], oy + BTN_Y);
-        ui::DrawTextBox(fb, font, ox + kBtnX[k] + (p ? 1 : 0), oy + BTN_Y + 5 + (p ? 1 : 0), BTN_W, 1, line(29 + (size_t)k), ui::FONT_BLACK);
+        ui::DrawTextBox(fb, font, ox + kBtnX[k] + (p ? 1 : 0), oy + BTN_Y + 5 + (p ? 1 : 0), BTN_W, 1, line(after + 7 + (size_t)k), ui::FONT_BLACK);
     }
 }
 

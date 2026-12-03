@@ -1168,10 +1168,17 @@ void NormalizeView(save::SaveGame& g) {
 void Scenario(save::MapFile& map, const NewIslandSettings& s, Random& rng) {
     static const char* const kFile[6] = { "Geld.his", "Urlauber.his", "Koenig.his", "Luxus.his", "Surfer.his", "Oeko.his" };  // cs:23c7..
     static const int kComputers[6] = { 1, 3, 7, 2, 3, 0 };                                                              // seg1:379c..
+    // Extended version, scenarios 8..13 (1997 EXE seg3:16bf, tables cs:0x4B0 / cs:0x55D): UPGRADE\<name>.his,
+    // computers DS:1478, events UPGRADE\ereign7..12.dat
+    static const char* const kExtFile[6] = { "Weltwund.his", "Camper.his", "BBonly.his", "PRWunder.his", "Hurryup.his", "Challeng.his" };
+    static const int kExtComputers[6] = { 4, 3, 7, 4, 0, 5 };
+    const int k = s.scenario;
+    const bool ext = k >= 8;
     // Zustand 0x3E8 (seg1:2f89): Name -> DS:6356, Farben DS:0074 -> DS:634E, Schwierigkeitsgrad -> DS:1330
     uint8_t colors[8];
     for (int k = 0; k < 8; k++) colors[k] = (uint8_t)Peek(map.game, (uint16_t)(0x74 + k), 1);
-    save::LoadMap(std::string("SZENARIO\\") + kFile[s.scenario - 1], map);   // seg10:2a19(DS:514E + Name)
+    if (ext) save::LoadMap(std::string("UPGRADE\\") + kExtFile[k - 8], map);   // 1997: DS:5404 + name
+    else save::LoadMap(std::string("SZENARIO\\") + kFile[s.scenario - 1], map);   // seg10:2a19(DS:514E + Name)
     save::SaveGame& g = map.game;
     PutName(g, 0x0a02, s.name);                                // seg1:367a: DS:6356 -> DS:0A02 (DS:0102 bleibt aus der Datei)
     for (int k = 0; k < 8; k++) Poke(g, (uint16_t)(0x74 + k), colors[k], 1);   // Move(DS:634E, DS:0074, 8)
@@ -1190,11 +1197,23 @@ void Scenario(save::MapFile& map, const NewIslandSettings& s, Random& rng) {
     const int32_t money = (int32_t)Peek(g, 0x64d6, 4);
     Poke(g, 0x6f30, (uint32_t)money, 4);
     SetAccount(g, 1, money);                                   // seg16:0466(1, DS:64D6)
-    const int k = s.scenario;
-    Poke(g, 0x1478, (uint32_t)kComputers[k - 1], 1);
-    LoadEvents(g, "DATA\\ereign" + std::to_string(k) + ".dat");   // seg3:36f8(DS:4DE2 + 'ereignk.dat')
+    const int computers = ext ? kExtComputers[k - 8] : kComputers[k - 1];
+    Poke(g, 0x1478, (uint32_t)computers, 1);
+    if (ext) LoadEvents(g, "UPGRADE\\ereign" + std::to_string(k - 1) + ".dat");   // 1997: seg6:06f4(DS:5404 + ...)
+    else LoadEvents(g, "DATA\\ereign" + std::to_string(k) + ".dat");   // seg3:36f8(DS:4DE2 + 'ereignk.dat')
     // seg1:21a0 (Szenarien 1, 4, 6) nimmt Gebaeude aus dem Baumenue: Oberflaeche, siehe ScenarioMenuRemovals
-    const int n = kComputers[k - 1] + 1;
+    if (k == 6 && data::Extended()) {
+        // 1997 EXE seg3:1a79: scenario 6 also clears DS:0072, byte +0 of the player table DS:6F24 (1997: DS:7750)
+        // and DS:1334
+        Poke(g, 0x72, 0, 1);
+        PutB(g.Ptr(0x6f24), 0, 0, 1);
+        Poke(g, 0x1334, 0, 1);
+    }
+    if (k == 10) {                                             // 1997 seg23:0002: AI build table DS:70EA, class 10 count = 7
+        save::Bytes& t = g.Ptr(0x70ea);
+        if (t.size() > 0x19a) t[0x19a] = 7;
+    }
+    const int n = computers + 1;
     Poke(g, 0x1479, (uint32_t)n, 1);
     save::Bytes& pt = g.Ptr(0x6f24);
     for (int p = 1; p <= 8; p++) PutB(pt, (size_t)(p + 0x7f), p <= n ? 0 : 1, 1);
@@ -1205,21 +1224,25 @@ void Scenario(save::MapFile& map, const NewIslandSettings& s, Random& rng) {
     Poke(g, 0x5b, 1, 1);
     // KI-Bloecke: eine Datei mit anderer Spielerzahl liefert weniger oder mehr Bloecke; neue sind 0
     g.aiBlocks.resize((size_t)std::max(n - 1, 0), save::Bytes(save::SaveGame::AI_BLOCK_BYTES, 0));
-    ScenarioComputers(map, rng);                               // seg22:0002
+    if (k != 9 && k != 10 && k != 12) ScenarioComputers(map, rng);   // seg22:0002 (1997 table cs:0x577: not for 9, 10, 12)
     NormalizeView(g);                                          // seg3:2820 (Rest: Fenster und Anzeige)
 }
 
 }
 
 std::vector<int> ScenarioMenuRemovals(int scenario) {
-    if (scenario == 1 || scenario == 4 || scenario == 6)       // seg1:21a0 -> seg4:26b9(b, DS:6516)
+    // 1997 EXE: the same list (seg3:0201) also for 8, 12, 13; scenario 11 only 0x6F, 0x71, 0x79 (seg3:01d5).
+    // Scenario 12 also sets the scroll position of category 14 to 0 (seg4:015f), already 0 after a new game here.
+    if (scenario == 1 || scenario == 4 || scenario == 6 || scenario == 8 || scenario == 12 || scenario == 13)   // seg1:21a0 -> seg4:26b9(b, DS:6516)
         return { 0x6f, 0x71, 0x79, 0x7e, 0x25, 0x3c, 0x1e, 0x1d, 0x7d, 0x23, 0x6c, 0x6e };
+    if (scenario == 11) return { 0x6f, 0x71, 0x79 };
     return {};
 }
 
 bool NewIsland(save::MapFile& map, const data::GameData& gd, const data::HouseTables& h,
                const NewIslandSettings& s, Random& rng) {
-    if (s.scenario < 0 || s.scenario > 6) return false;
+    const bool extScenario = s.scenario >= 8 && s.scenario <= 13 && data::Extended();   // 1997 scenarios 8..13
+    if ((s.scenario < 0 || s.scenario > 6) && !extScenario) return false;
     try {
         save::LoadMap("MAPS\\tutorial.map", map);            // Geruest: alle Felder, die hier nicht gesetzt werden
         save::SaveGame& g = map.game;

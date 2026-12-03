@@ -14,5 +14,6 @@ struct Atlas {
 };
 
 Atlas LoadBmp(const std::string& name);   // aus GRAFIK\, wirft data::Error
+Atlas LoadBmpFile(const std::string& relPath);   // path relative to the data folder (e.g. UPGRADE\X.BMP)
 
 }

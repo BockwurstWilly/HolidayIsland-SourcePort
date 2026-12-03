@@ -30,6 +30,8 @@ static const int NEXT_CAT[12] = { 10, 11, 12, 13, 14, 15, 17, 17, 18, 19, 20, 9 
 
 static bool IsMenuCat(int c) { return (c >= 9 && c <= 15) || (c >= 17 && c <= 20); }
 
+bool HotelsLocked(int scenario) { return scenario == 10 && data::Extended(); }
+
 BauMenueData LoadBauMenue() {                                   // FormCreate seg4:2d12: Bilder, Texte, Lagen
     BauMenueData d;
     d.win[0] = data::LoadBmp("BAUWIN1.BMP"); d.win[1] = data::LoadBmp("BAUWIN2.BMP");
@@ -239,7 +241,12 @@ BauMenueEvents UpdateBauMenue(BauMenue& m, const BauMenueData& d, int mx, int my
 
     if (key == 27) { CloseBauMenue(m); ev.closed = true; return ev; }
     if (key == 13) { CloseBauMenue(m); m.armed = true; return ev; }
-    if (key == 37 || key == 39) { ev.switchTo = (key == 37 ? PREV_CAT : NEXT_CAT)[m.cat - BauMenueData::FIRST_CAT]; return ev; }
+    if (key == 37 || key == 39) {
+        const int* next = key == 37 ? PREV_CAT : NEXT_CAT;
+        ev.switchTo = next[m.cat - BauMenueData::FIRST_CAT];
+        if (m.noHotels && ev.switchTo == HOTEL_CAT) ev.switchTo = next[HOTEL_CAT - BauMenueData::FIRST_CAT];   // seg4:32fc / 332f (1997)
+        return ev;
+    }
 
     if (m.pressed == PRESS_DRAG) {          // BaumenuebildMouseMove seg4:0461 (Feld +0x1EB = 2): GetCursorPos - Versatz,
         m.left = std::max(0, curX - m.dragX); m.top = std::max(0, curY - m.dragY);   // auf 0..Bildschirm - Fenster begrenzt

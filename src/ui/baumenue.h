@@ -29,6 +29,12 @@ struct BauMenueData {
 
 BauMenueData LoadBauMenue();                // wirft data::Error
 
+// Extended version (1997 EXE), scenario 10 "B & B only" (DS:006E = 10): tool button / category 10 (hotels) cannot be
+// reached - seg4:363c (tool button under the mouse, click and help text) returns 0x17, FormKeyDown seg5:2f3f ignores F2,
+// arrow keys in the build menu (seg4:32a5) skip category 10 (DS:14DB / DS:14CF = next / previous of category 10).
+bool HotelsLocked(int scenario);
+enum { HOTEL_CAT = 10 };
+
 // Zustand des Fensters (Felder des Formulars ab +0x180). Bleibt ueber Schliessen und Oeffnen erhalten.
 struct BauMenue {
     bool visible = false;
@@ -41,6 +47,7 @@ struct BauMenue {
     int dragX = 0, dragY = 0;               // Ziehen an der Titelleiste
     int building = 0;                       // gewaehltes Gebaeude (DS:6058)
     bool armed = false;                     // "Bauen" gewaehlt: Fenster zu, Knopf bleibt gedrueckt
+    bool noHotels = false;                  // extended version, scenario 10 "B & B only": category 10 (hotels) locked (main sets it, HotelsLocked)
     // Das Formular ist kein fsStayOnTop-Fenster: bekommt der Hauptschirm per Code den Fokus (seg30:201c auf DS:6532,
     // z. B. seg8:1ee0 beim Oeffnen des Geldmenues seg15:2b3a, Schliessen des Geldmenues seg15:2bd1, der Uebersicht
     // seg24:3f9c), liegt das Baumenue hinter ihm: offen (+0x1FE, Baumodus gilt weiter), aber unsichtbar und ohne Maus

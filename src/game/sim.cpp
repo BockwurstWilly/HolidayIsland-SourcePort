@@ -8,6 +8,7 @@
 #include "sabotage.h"
 #include "specials.h"
 #include "../render/sprite_draw.h"
+#include "../data/files.h"
 #include <algorithm>
 #include <climits>
 #include <cstdint>
@@ -374,6 +375,7 @@ static int Message(save::MapFile& map, Random& rng, int flag, int x, int y, int 
     const bool shown = rubric == 4 || (rubric >= 0 && rubric <= 3 && g.U8((uint16_t)(0x005c + rubric)) != 0);
     if (!shown) return 0;
     g.Ds(DS_PAUSE)[0] = 1;                                                   // seg10:12e9: Fenster auf, Spiel steht
+    g.messageOpened = true;
     if (text == 0x15) g.messageMarks.push_back({ x, y });                    // Marken legt der Takt an
     return 0;
 }
@@ -1388,6 +1390,7 @@ int MonthStep(save::MapFile& map, const data::GameData& gd, const data::HouseTab
                 const int32_t view = (int32_t)g.U32(0x5530);                                 // x | y << 16
                 SetEvent(map, 10, p, price, view);
                 pv[0x7f + (size_t)p] = 1;
+                if (data::Extended()) break;                         // 1997 seg2:4fd0: at most one per check
             }
         }
         if (g.U8(0x006f) != 0) return 0;                             // DS:0070 (Geld ohne Ende) gilt als aus
@@ -1568,6 +1571,58 @@ static int32_t IslandAverage(save::SaveGame& g) {
     }
     return Div32(Div32(sw, 2) + swb, sw);
 }
+// --- Goals of the 1997 scenarios 8..13 (extended version only; 1997 EXE seg2:0555 / seg2:075f) ---
+// seg2:0317: exactly one island (list DS:6F0C, 1997 DS:7738) with word +0x352 >= 42 (Nordfriesland)
+static bool OneBigIsland(save::SaveGame& g) {
+    int n = 0;
+    for (const save::Bytes& r : g.lists[LIST_ISLANDS])
+        if (r.size() >= 0x354 && (uint16_t)(r[0x352] | r[0x353] << 8) >= 42) n++;
+    return n == 1;
+}
+// seg2:0134(p) (1997, new): guests (word +0x10) of the lodgings of type 0 (camping) of player p
+static int32_t GuestsCamping(save::SaveGame& g, int p) {
+    const save::Bytes& owner = g.Ptr(DS_OWNER);
+    int32_t sum = 0;
+    for (const save::Bytes& e : g.lists[LIST_LODGING]) {
+        if (e.size() < 0x12 || e[0] != 0 || owner[(size_t)S16(e, 3) * MAPN + (size_t)S16(e, 5)] != p) continue;
+        sum += S16(e, 0x10);
+    }
+    return sum;
+}
+// seg2:036e(p): at least 9 businesses of player p from the wonder set DS:1458 with byte +0x15 >= 80 (PR-Wunder)
+static bool WondersUsed(save::SaveGame& g, int p) {
+    const save::Bytes& owner = g.Ptr(DS_OWNER);
+    int n = 0;
+    for (const save::Bytes& e : g.lists[LIST_BUSINESS]) {
+        if (e.size() < 0x16) continue;
+        const int b = e[0];
+        const bool wonder = b == 0x1d || b == 0x1e || b == 0x23 || b == 0x25 || b == 0x3c || b == 0x6c || b == 0x6e || b == 0x7d || b == 0x7e;
+        if (wonder && e[0x15] >= 0x50 && owner[(size_t)S16(e, 3) * MAPN + (size_t)S16(e, 5)] == p) n++;
+    }
+    return n >= 9;
+}
+// seg2:03fc: on every island the guests of player 1 (word +0x10 of his lodgings, island seg7:1e62 of the lodging
+// cell, 3000 counters) exceed half the island longint +0xEE (Challenge)
+static bool LeadOnAllIslands(save::MapFile& map) {
+    save::SaveGame& g = map.game;
+    const save::Bytes& owner = g.Ptr(DS_OWNER);
+    std::vector<int32_t> sum(3000, 0);
+    for (const save::Bytes& e : g.lists[LIST_LODGING]) {
+        if (e.size() < 0x12) continue;
+        const int x = S16(e, 3), y = S16(e, 5);
+        if (owner[(size_t)x * MAPN + (size_t)y] != 1) continue;
+        const int i = IslandAt(map, x, y);
+        if (i >= 0 && i < (int)sum.size()) sum[(size_t)i] += S16(e, 0x10);
+    }
+    for (const save::Bytes& r : g.lists[LIST_ISLANDS]) {
+        if (r.size() < 0xf2) continue;
+        const int i = (uint16_t)(r[0] | r[1] << 8);
+        const int32_t have = i < (int)sum.size() ? sum[(size_t)i] : 0;
+        if (!(Div32(L32(r, 0xee), 2) < have)) return false;
+    }
+    return true;
+}
+
 // seg3:0faa: Punktzahl fuer die Bestenliste (DS:0068, nicht im Spielstand), je Teil auf 0..100 begrenzt
 int32_t GoalScore(save::MapFile& map, const data::HouseTables& h) {
     save::SaveGame& g = map.game;
@@ -1610,6 +1665,17 @@ static int YearCheck(save::MapFile& map, const data::HouseTables& h) {
     case 7: reached = year > 2000 || PlayerWorth(map, h, 1) >= 1000000; break;
     default: reached = false; break;
     }
+    const bool ext = data::Extended() && goal >= 8 && goal <= 13;   // 1996 EXE: no goal above 7
+    if (ext) {
+        switch (goal) {
+        case 8: reached = OneBigIsland(g); break;                            // seg2:06a5
+        case 9: reached = GuestsCamping(g, 1) >= 5000; break;                // seg2:06ae
+        case 10: reached = year == 2021; break;                              // seg2:06ca
+        case 11: reached = WondersUsed(g, 1); break;                         // seg2:06e2
+        case 12: reached = year == 2001; break;                              // seg2:06ec
+        default: reached = LeadOnAllIslands(map); break;                     // 13: seg2:0704
+        }
+    }
     if (reached) { g.Ds(0x0071)[0] = 1; g.gameEnded = true; return 1; }   // Punktzahl fehlt; Fenster seg14:1016
     bool lost;
     switch (goal) {
@@ -1618,6 +1684,14 @@ static int YearCheck(save::MapFile& map, const data::HouseTables& h) {
     case 4: lost = year == 0x7eb; break;
     case 5: lost = year == 0x7d7; break;
     default: lost = false; break;
+    }
+    if (ext) {                                                           // 1997 seg2:075f, table cs:0x743
+        switch (goal) {
+        case 8: lost = year == 2016; break;
+        case 9: lost = year == 2011; break;
+        case 11: case 13: lost = year == 2026; break;
+        default: lost = HumanBankrupt(map, h); if (lost) pv[0x80] = 1; break;   // 10, 12
+        }
     }
     if (lost) g.gameEnded = true;                                        // Fenster seg14:1016 (Oberflaeche)
     return lost ? 1 : 0;
@@ -1653,8 +1727,10 @@ bool Simulation::Tick(save::MapFile& map, const data::GameData& gd, const data::
     // DS:0060: Hinweistexte unter der Maus (Oberflaeche)
 
     bool newDay = false;
-    const bool wasRunning = g.U8(DS_PAUSE) == 0;
-    if (g.U8(DS_PAUSE) == 0) {
+    // seg5:21ea: DS:0067 haelt an; 1997 (seg5:21f1) nur, wenn das Meldungsfenster [DS:684C]+0x29 sichtbar ist
+    const bool wasRunning = g.U8(DS_PAUSE) == 0 || (messageHidden && data::Extended());
+    g.messageOpened = false;
+    if (wasRunning) {
         subTicks++; dayTicks++;
         // Teilschritte je Tag, Sprungtabelle seg5:1e7f:
         //   1 seg3:3084 (Ereignisse), 2 seg21:117e (Aktionen), 3 und 5 seg3:129e (Palmen), 4 seg2:1b4b (Strandleben)
@@ -1715,7 +1791,7 @@ bool Simulation::Tick(save::MapFile& map, const data::GameData& gd, const data::
         openEffects += ms.incomplete;
         spritesCreated += ms.created;
     }
-    if (wasRunning && g.U8(DS_PAUSE) != 0) {                         // eine Meldung hat das Spiel angehalten
+    if (wasRunning && g.messageOpened) {                             // eine Meldung hat das Spiel angehalten
         messages++;
         if (closeMessages) g.Ds(DS_PAUSE)[0] = 0;                        // Fenster sofort geschlossen
     }

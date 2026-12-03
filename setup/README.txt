@@ -1,4 +1,4 @@
-Holiday Island Port 1.0.0
+Holiday Island Port 1.1.0
 =========================
 
 [Deutsch]  [English below]
@@ -10,18 +10,19 @@ Was ist das?
 
 Was brauche ich?
   - Windows 10 oder 11 (64 Bit)
-  - eine Installation des Originalspiels (Ordner mit HOLIDAY.EXE, DATA, GRAFIK, TEXTE, am besten auch FILMHI,
-    MUSIK, SOUND und SPRADEU1-3). Der Port liefert keine Spieldateien mit.
-    War das Original als Minimalinstallation eingerichtet (Filme auf der CD), den Inhalt der CD in den Spielordner
-    kopieren - sonst läuft das Spiel ohne Filme.
+  - das Originalspiel: eine Installation (Ordner mit DATA, GRAFIK, TEXTE) und/oder die CD im Laufwerk bzw. ein
+    eingebundenes CD-Abbild. Der Port liefert keine Spieldateien mit; das Setup übernimmt sie (rund 200 MB).
 
 Installation
-  1. HolidayPort_Setup.exe starten, "Installieren". Keine Administratorrechte nötig; Ziel ist
-     %LOCALAPPDATA%\Programs\Holiday Island Port.
-  2. Den Starter "Holiday Island Port" öffnen. Er sucht die Originalinstallation selbst; wenn nicht, unter
-     "Spiel" > "Spielordner" den Ordner wählen.
-  3. "Spielen".
-  Erneutes Ausführen des Setups aktualisiert und behält die Einstellungen.
+  1. HolidayPort_Setup.exe starten. Keine Administratorrechte nötig; Ziel ist
+     %LOCALAPPDATA%\Programs\Holiday Island Port, mit "Ändern …" frei wählbar.
+  2. Unter "Spieldaten übernehmen von" steht, was das Setup gefunden hat: die Installation des Originals und/oder
+     die CD (fehlende Filme einer Minimalinstallation kommen von der CD). Mit "Ändern …" einen anderen Ordner oder
+     das CD-Laufwerk wählen. "Installieren" kopiert die Spieldaten in den Unterordner Spiel des Programmordners
+     und richtet den Starter darauf ein. Das Original selbst wird nicht verändert.
+  3. Den Starter "Holiday Island Port" öffnen, "Spielen".
+  Erneutes Ausführen des Setups aktualisiert, behält die Einstellungen und Spielstände und ergänzt nur fehlende
+  Spieldaten.
 
 Starter
   Grafik          Vollbild oder Fenster, Vergrößerung (Automatisch: etwa 720 Bildzeilen), VSync
@@ -40,11 +41,19 @@ Tasten
   Programmordner), M schaltet das Scrollen am Bildrand. Alles andere wie im Original (siehe Handbuch).
 
 Spielstände
-  Wie im Original im Ordner MAPS des Spiels. Sie sind mit dem Original austauschbar.
+  Im Ordner Spiel\MAPS des Programmordners. Sie sind mit dem Original austauschbar; Spielstände der
+  Originalinstallation werden beim Installieren mit übernommen.
+
+Erweiterte Version (1997)
+  Stammen die Spieldaten von der "Erweiterten Version" (Relaunch 1997, Ordner UPGRADE), spielt der Port sie mit
+  allen Neuerungen: zwölf Szenarien (darunter "B & B only" ohne Hotels), zweite Bestenliste, Spielstände löschen
+  im Dateimenü und die geänderten Regeln der EXE von 1997. Spielstände beider Fassungen lassen sich laden.
 
 Entfernen
   Windows-Einstellungen > Apps > "Holiday Island Port" oder Startmenü > "Holiday Island Port entfernen".
-  Entfernt alles, was das Setup und der Port angelegt haben. Das Originalspiel und seine Spielstände bleiben.
+  Entfernt alles, was das Setup und der Port angelegt haben, auch die übernommenen Spieldaten und die
+  Spielstände darin. Eigene Spielstände sichert das Fenster vorher nach Dokumente\Holiday Island Spielstände
+  (Häkchen "Eigene Spielstände vorher sichern", vorab gesetzt; abwählen, um alles zu entfernen). Eine Installation des Originals bleibt unberührt.
 
 Bekannt
   - Abweichungen vom Original stehen im Starter unter "Spiel" (abschaltbar mit "Originalgetreu").
@@ -58,18 +67,18 @@ What is it?
 
 What do I need?
   - Windows 10 or 11 (64-bit)
-  - an installation of the original game (folder with HOLIDAY.EXE, DATA, GRAFIK, TEXTE, ideally also FILMHI,
-    MUSIK, SOUND and SPRADEU1-3). The port ships no game files.
-    If the original was installed as a minimal installation (movies on the CD), copy the CD's contents into the
-    game folder - otherwise the game runs without movies.
+  - the original game: an installation (folder with DATA, GRAFIK, TEXTE) and/or the CD in a drive or a mounted
+    CD image. The port ships no game files; the setup copies them (about 200 MB).
 
 Installation
-  1. Run HolidayPort_Setup.exe, "Install". No administrator rights needed; target is
-     %LOCALAPPDATA%\Programs\Holiday Island Port.
-  2. Open the launcher "Holiday Island Port". It finds the original installation by itself; if not, choose the
-     folder under "Game" > "Game folder".
-  3. "Play".
-  Running the setup again updates and keeps the settings.
+  1. Run HolidayPort_Setup.exe. No administrator rights needed; target is
+     %LOCALAPPDATA%\Programs\Holiday Island Port, any other with "Change …".
+  2. "Copy the game data from" shows what the setup found: the original's installation and/or the CD (movies
+     missing from a minimal installation come from the CD). "Change …" picks another folder or the CD drive.
+     "Install" copies the game data into the subfolder Spiel of the program folder and sets up the launcher
+     for it. The original itself is not changed.
+  3. Open the launcher "Holiday Island Port", "Play".
+  Running the setup again updates, keeps settings and save games, and only adds missing game data.
 
 Launcher
   Graphics        fullscreen or window, scaling (automatic: about 720 lines), VSync
@@ -88,11 +97,20 @@ Keys
   M toggles edge scrolling. Everything else as in the original (see its manual).
 
 Save games
-  As in the original, in the game's MAPS folder. They are interchangeable with the original.
+  In the folder Spiel\MAPS of the program folder. They are interchangeable with the original; save games of the
+  original installation are copied along when installing.
+
+Extended version (1997)
+  If the game data come from the "Erweiterte Version" (1997 relaunch, folder UPGRADE), the port plays it with all
+  its additions: twelve scenarios (among them "B & B only" without hotels), a second high score list, deleting
+  save games in the file menu and the changed rules of the 1997 EXE. Save games of both editions load.
 
 Uninstall
   Windows Settings > Apps > "Holiday Island Port" or Start menu > "Uninstall Holiday Island Port".
-  Removes everything the setup and the port created. The original game and its save games stay.
+  Removes everything the setup and the port created, the copied game data and the save games in it included.
+  The window backs up own save games to Documents\Holiday Island Spielstände first ("Back up my save games
+  first", ticked by default; untick to remove everything).
+  An installation of the original stays untouched.
 
 Known
   - Deviations from the original are listed in the launcher under "Game" (all off with "As the original").
@@ -104,7 +122,8 @@ Known
   holiday_port.ini     Einstellungen des Starters / launcher settings ([port], [fixes])
   holiday_port.log     Fehlermeldungen / error log
   uninstall.exe, install.lst   Deinstallation / uninstall
-  Setup-Schalter / switches: /install /uninstall /silent /dir="..." /nodesktop
+  Setup-Schalter / switches: /install /uninstall /silent /dir="..." /nodesktop /nostartmenu /lang=de|en
+                             /source="..." /nodata /savesto="..."
 
 Credits
   Made by BockwurstWilly using Claude (Anthropic).

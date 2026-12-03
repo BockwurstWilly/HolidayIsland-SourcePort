@@ -66,6 +66,9 @@ struct SaveGame {
     // Laufzeit: seg2:0512 hat das Spielziel erreicht oder verloren; die Oberflaeche zeigt das Schlussbild
     // (seg14:1016, video/schluss.h) und setzt das Zeichen zurueck.
     bool gameEnded = false;
+    // Laufzeit: seg10:12e9 hat in diesem Takt das Meldungsfenster geoeffnet (DS:0067 := 1). Simulation::Tick setzt
+    // es zu Beginn zurueck; die Oberflaeche zeigt daraufhin das Fenster.
+    bool messageOpened = false;
     // Laufzeit: Sprecherin im Meldungsfenster. seg10:1b3e laeuft im Takt (seg5:23e1, solange das Fenster sichtbar
     // ist) und zieht, waehrend die Sprache spielt (DS:667A = 1, DS:662D = 1, MediaPlayer2 nicht am Ende), Mund
     // Random(5) und Augen (Random(20) = 1: Random(3) + 1, sonst 0) aus dem Spielzufall. Die Oberflaeche (video/

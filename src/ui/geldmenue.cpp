@@ -79,7 +79,7 @@ GeldmenueData LoadGeldmenue() {
     for (size_t k = 0; k < 6; k++) d.renovation[k] = k + 10 < m.size() ? m[k + 10] : std::string();
     // SONSTIGE.TXT: Liste ab "ButtontoTextHilfetexte" (Kopfzeile von "Buttonhilfe" mitgezaehlt); Kurventitel
     // Index DS:328E[Seite] = 29..34
-    std::vector<std::string> s = data::ReadTextLines("TEXTE\\SONSTIGE.TXT");
+    std::vector<std::string> s = data::ReadTextLines(data::OtherTextsPath());
     size_t head = 0;
     while (head < s.size() && s[head].find("ButtontoTextHilfetexte") == std::string::npos) head++;
     static const int idx[6] = { 29, 30, 31, 32, 33, 34 };
