@@ -28,6 +28,10 @@ static std::vector<Fix> g_fixes = {
       "Das Original (Win16) findet nur Dateien mit 8.3-Namen: ein Spielstand, dessen Name laenger als acht Zeichen ist "
       "(z. B. von Hand umbenannt), fehlt in Dateimenue und Ladeliste (am Original gemessen, 27.11.). Der Port zeigt ihn "
       "und kuerzt den Namen in der Anzeige auf die Listenbreite.", true, true },
+    { "tutorial_ende_1996",
+      "Gewinnt man das Tutorial mit den Daten von 1996, schreibt das Original den Bestenlisten-Eintrag hinter seine "
+      "Tabelle (seg9:1c2f) und stuerzt mit einer Schutzverletzung ab: kein Schlussbild, das Spiel laeuft weiter (am "
+      "Original gemessen, 03.12.). Der Port zeigt das Schlussbild ohne Eintrag, wie die EXE von 1997.", true, true },
 };
 static bool g_original = false;
 

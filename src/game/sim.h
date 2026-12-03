@@ -27,6 +27,9 @@ struct Simulation {
     // meldung_nach_laden). 1996 steht das Spiel dann fuer immer; 1997 (seg5:21f1, erweiterter Modus) laeuft es
     // weiter, bis eine neue Meldung das Fenster oeffnet.
     bool messageHidden = false;
+    // Schalter tutorial_ende_1996: Ziel 7 (Tutorial) mit Daten von 1996 endet wie 1997 mit Schlussbild ohne Eintrag.
+    // Aus (Original, Werkzeug, Abspieltests): Schutzverletzung in seg9:1bdf, kein Schlussbild, Rest des Takts entfaellt.
+    bool tutorialEndFix = false;
 
     // Ein Timer-Ereignis. Liefert true, wenn in diesem Takt ein neuer Tag begonnen hat.
     bool Tick(save::MapFile& map, const data::GameData& gd, const data::HouseTables& h, Random& rng);

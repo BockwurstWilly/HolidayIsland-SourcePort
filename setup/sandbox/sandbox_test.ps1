@@ -1,7 +1,7 @@
 # Runs INSIDE Windows Sandbox (fresh Windows, user WDAGUtilityAccount), started by the LogonCommand of the .wsb
 # file that setup\sandbox\start_sandbox.ps1 writes. Tests the release package like a player would get it:
-#   game copied to C:\HOLIDAY (the default folder of the 1996 setup), setup installed with defaults, launcher finds
-#   the game on its own, launcher pages render, the port draws a map, uninstall leaves nothing, reinstall for playing.
+#   game copied to C:\HOLIDAY (the default folder of the 1996 setup), setup installed with defaults finds the game
+#   on its own and copies its data into <program folder>\Spiel, launcher pages render, the port draws a map, uninstall leaves nothing, reinstall for playing.
 # Results go to C:\Test\ergebnis (mapped to out\sandbox\ergebnis on the host): ergebnis.txt plus pictures and logs.
 $ErrorActionPreference = 'Continue'
 $res = 'C:\Test\ergebnis'
@@ -46,11 +46,15 @@ Check (Test-Path $key) 'Eintrag in Apps & Features'
 Check ((Get-ChildItem $startMenu -Filter *.lnk -ErrorAction SilentlyContinue).Count -ge 1) 'Startmenue-Verknuepfungen'
 Check ((Get-ChildItem $desktop -Filter '*Holiday*.lnk' -ErrorAction SilentlyContinue).Count -ge 1) 'Desktop-Verknuepfung'
 
-Say '== Starter findet das Spiel selbst (/apply)'
+Say '== Setup hat das Spiel selbst gefunden und nach Spiel kopiert, Starter behaelt es (/apply)'
+$data = Join-Path $dir 'Spiel'
+$src = @(Get-ChildItem 'C:\HOLIDAY' -Recurse -File -Exclude 'HOLIDAY.EXE' | ? { $_.FullName -match '\\HOLIDAY\\(DATA|GRAFIK|TEXTE|MAPS|SZENARIO|FILMHI|FILMLO|MUSIK|SOUND|SOUNDLO|SPRADEU1|SPRADEU2|SPRADEU3|UPGRADE)\\' }).Count
+$dst = @(Get-ChildItem $data -Recurse -File -ErrorAction SilentlyContinue).Count
+Check ($dst -eq $src -and $src -gt 100) "Spieldaten in Spiel: $dst von $src Dateien"
 Check ((Run (Join-Path $dir 'HolidayLauncher.exe') @('/apply') $dir) -eq 0) 'HolidayLauncher /apply beendet mit 0'
 $ini = Get-Content (Join-Path $dir 'holiday_port.ini') -Raw -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $dir 'holiday_port.ini') (Join-Path $res 'holiday_port.ini') -ErrorAction SilentlyContinue
-Check ($ini -match '(?im)^data_dir=C:\\HOLIDAY\s*$') 'holiday_port.ini: data_dir=C:\HOLIDAY'
+Check ($ini -match ('(?im)^data_dir=' + [regex]::Escape($data) + '\s*$')) 'holiday_port.ini: data_dir=<Programmordner>\Spiel'
 
 Say '== Starter zeichnet seine Seiten (/snapshot)'
 $snap = Join-Path $res 'starter'

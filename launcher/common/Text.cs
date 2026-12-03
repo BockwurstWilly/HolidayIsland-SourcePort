@@ -5,7 +5,7 @@ namespace HolidayPort
 {
     static class Version
     {
-        public const string Text = "1.1.0";
+        public const string Text = "1.1.1";
     }
 
     /// <summary>All player-facing strings, German and English. Windows' language decides unless the player picks one

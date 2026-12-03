@@ -1632,7 +1632,7 @@ int32_t GoalScore(save::MapFile& map, const data::HouseTables& h) {
     const int32_t c = lim(g.Ptr(DS_PLAYER_VALUES)[0x30]);                    // Ruf von Spieler 1
     int32_t sc = lim(Div32(a + b + c, 3));
     auto cut = [&](int32_t d) { sc = std::max(Div32(sc, 2), std::max<int32_t>(0, sc - d)); };
-    if (g.penalty) cut(10);                                                  // DS:133C
+    if (g.U8(0x133c) != 0) cut(10);                                         // DS:133C (im Spielstand)
     const int diff = (int16_t)g.U16(0x008c);
     if (diff == 0) cut(20); else if (diff == 1) cut(10);
     return sc;
@@ -1647,8 +1647,9 @@ static bool HumanBankrupt(save::MapFile& map, const data::HouseTables& h) {
 // seg2:0512 (Januar, Zaehler 5): Spielziel DS:006E erreicht (seg2:0297) oder verloren (seg2:042b)?
 // Erreicht: DS:0071 = 1, Punktzahl (seg3:0faa, DS:0068, nicht im Spielstand) und Highscore-Fenster.
 // Verloren: DS:0071 bleibt 0, Fenster seg14:1016. Ziele 4 bis 6 ueber die Zaehlroutinen seg2:0134, 00a2, 01d2.
-// Liefert 1, wenn das Ziel erreicht oder verloren ist (Fenster fehlen).
-static int YearCheck(save::MapFile& map, const data::HouseTables& h) {
+// Liefert 1, wenn das Ziel erreicht oder verloren ist (Fenster fehlen), 2, wenn der Takt dabei abbricht (1996, Ziel 7).
+// tutorialEndFix (switch tutorial_ende_1996): 1996 goal 7 ends like 1997 (end screen, no entry) instead of the fault.
+static int YearCheck(save::MapFile& map, const data::HouseTables& h, bool tutorialEndFix) {
     save::SaveGame& g = map.game;
     if (g.U8(0x0071) != 0) return 0;
     const int goal = g.U8(0x006e), year = GetDate(g).year;
@@ -1676,7 +1677,34 @@ static int YearCheck(save::MapFile& map, const data::HouseTables& h) {
         default: reached = LeadOnAllIslands(map); break;                     // 13: seg2:0704
         }
     }
-    if (reached) { g.Ds(0x0071)[0] = 1; g.gameEnded = true; return 1; }   // Punktzahl fehlt; Fenster seg14:1016
+    if (reached) {                                                       // seg2:052a (1997 seg2:08f8)
+        g.Ds(0x0071)[0] = 1;
+        g.highscoreEntry = g.U8(0x006f) == 0;                            // DS:0070 (money without end) counts as off
+        g.highscorePending = g.highscoreEntry;
+        g.highscoreScore = g.highscoreEntry ? GoalScore(map, h) : 0;     // seg3:0faa(1) -> DS:0068
+        g.highscoreWorth = g.highscoreEntry ? PlayerWorth(map, h, 1) : 0;   // seg2:0c6e(1), text seg7:11a0
+        g.highscoreName.clear();                                         // DS:0A02: name of player 1 (Pascal string)
+        for (int i = save::SaveGame::FieldCount() - 1; i >= 0 && g.highscoreEntry; i--) {
+            const save::FieldDef& d = save::SaveGame::Def(i);
+            if (d.kind != save::T_DS || d.addr > 0x0a02 || (uint32_t)d.addr + d.size <= 0x0a02) continue;
+            const save::Bytes& f = g.fields[(size_t)i];
+            const size_t o = 0x0a02 - d.addr;
+            const size_t n = o < f.size() ? f[o] : 0;
+            for (size_t k = 1; k <= n && o + k < f.size(); k++) g.highscoreName += (char)f[o + k];
+            break;
+        }
+        if (g.highscoreEntry && goal == 7 && !data::Extended()) {
+            // 1996 seg9:1bdf with DS:6EE8 = 7: slot 7 lies behind the table (DS:6EE4, 0x1252 bytes, own selector); the
+            // first write (seg9:1c2f, offset 0x127C) faults ("Allgemeine Schutzverletzung in Modul HOLIDAY.EXE bei
+            // 0009:1C30", checked at the original 03.12.). The exception leaves the timer handler: no entry, no file,
+            // DS:006C stays 0 (seg2:0592 not reached), no end screen (seg14:1016), rest of the tick skipped. DS:0068 keeps
+            // the score. The 1997 EXE has a slot 7 in its table (no fault).
+            g.highscoreEntry = g.highscorePending = false;
+            if (!tutorialEndFix) return 2;
+        }
+        g.gameEnded = true;                                              // window seg14:1016 (surface)
+        return 1;
+    }
     bool lost;
     switch (goal) {
     case 0: case 7: lost = HumanBankrupt(map, h); if (lost) pv[0x80] = 1; break;
@@ -1693,19 +1721,23 @@ static int YearCheck(save::MapFile& map, const data::HouseTables& h) {
         default: lost = HumanBankrupt(map, h); if (lost) pv[0x80] = 1; break;   // 10, 12
         }
     }
-    if (lost) g.gameEnded = true;                                        // Fenster seg14:1016 (Oberflaeche)
+    if (lost) {                                                          // seg2:05ba: DS:0068 = 0, DS:006C = 0
+        g.highscoreEntry = g.highscorePending = false; g.highscoreScore = 0;
+        g.gameEnded = true;                                              // Fenster seg14:1016 (Oberflaeche)
+    }
     return lost ? 1 : 0;
 }
 
 // seg2:5307, alle 1 x Geschwindigkeit Takte
-static void DayStep(save::MapFile& map, const data::GameData& gd, const data::HouseTables& h, Random& rng) {
+// Liefert true, wenn der Takt abbricht (Ausnahme in seg2:0512, 1996 Ziel 7)
+static bool DayStep(save::MapFile& map, const data::GameData& gd, const data::HouseTables& h, Random& rng, bool tutorialEndFix) {
     save::SaveGame& g = map.game;
     const Date d = GetDate(g);
     save::Bytes& siteDay = g.Ds(DS_SITE_DAY);
     if (d.day != (siteDay[0] | siteDay[1] << 8)) {
         CountDownSites(map, gd, h, rng);
         W16(siteDay, 0, d.day);
-        return;
+        return false;
     }
     save::Bytes& step = g.Ds(DS_DAY_STEP);
     int32_t n = S32(step) + 1;
@@ -1715,8 +1747,9 @@ static void DayStep(save::MapFile& map, const data::GameData& gd, const data::Ho
         W32(step, n);
         if (d.month == 1) YearStart(map, h);                           // seg2:4f64
     }
-    if (d.month == 1 && n == 5) YearCheck(map, h);                    // seg2:0512
+    if (d.month == 1 && n == 5 && YearCheck(map, h, tutorialEndFix) == 2) return true;   // seg2:0512
     MonthStep(map, gd, h, rng, n);
+    return false;
 }
 
 bool Simulation::Tick(save::MapFile& map, const data::GameData& gd, const data::HouseTables& h, Random& rng) {
@@ -1758,7 +1791,7 @@ bool Simulation::Tick(save::MapFile& map, const data::GameData& gd, const data::
         }
         if ((int64_t)subTicks >= (int64_t)speed) {
             subTicks = 0;
-            DayStep(map, gd, h, rng);
+            if (DayStep(map, gd, h, rng, tutorialEndFix)) return newDay;                 // exception: rest of the timer tick skipped
         }
     }
     save::Bytes& ph = g.Ds(DS_PHASE30);

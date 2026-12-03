@@ -37,6 +37,13 @@ void OpenBestenliste(Bestenliste& b, int goal, int screenW, int screenH);
 
 struct BestenEvents { bool mouseOver = false; bool closed = false; };
 BestenEvents UpdateBestenliste(Bestenliste& b, int mx, int my, bool pressed, bool released, int key);
+// seg9:1bdf (1997 seg14:0495) after a goal is reached (seg2:0512): name, date, points and money text replace rank 10 of
+// the goal, seg9:1853 / seg14:0109 sorts all goals and the table(s) are written. Reads the files first (the original
+// keeps them in memory since program start).
+void EnterHighscore(Bestenliste& b, int goal, const std::string& name, const std::string& date, int32_t score,
+                    const std::string& money);
+// Delphi 1 DateToStr(Date) with the short date format of WIN.INI [intl] (seg33:1142 / seg33:1808)
+std::string HighscoreDate();
 void DrawBestenliste(render::Framebuffer& fb, const Bestenliste& b, const BestenData& d, const Font& font);
 
 }

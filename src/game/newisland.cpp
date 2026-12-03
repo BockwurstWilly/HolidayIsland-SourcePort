@@ -1191,7 +1191,6 @@ void Scenario(save::MapFile& map, const NewIslandSettings& s, Random& rng) {
         Poke(g, 0x64d6, (uint32_t)(debt / 2), 4);
         Poke(g, 0x65, s.difficulty == 0 ? 0 : 1, 1);
         Poke(g, 0x133c, s.difficulty == 0 ? 1 : 0, 1);
-        g.penalty = s.difficulty == 0;
     }
     Poke(g, 0x64d2, 6, 4);
     const int32_t money = (int32_t)Peek(g, 0x64d6, 4);
@@ -1291,7 +1290,6 @@ bool NewIsland(save::MapFile& map, const data::GameData& gd, const data::HouseTa
         ResetSprites(g);                                      // seg18:868c
         InitComputers(g, rng);                                // seg22:388b -> 3558
         InitPlayers(map, rng);                                // seg16:3271
-        g.penalty = (int16_t)Peek(g, 0x8c, 2) == 0;           // DS:133C wie in seg16:3271 (Laufzeitfeld im Port)
         // seg3:3ab4: Ereignistabelle neu (GetMem, das 13. Langwort +0x30 bleibt frischer Heap-Inhalt, hier 0)
         { save::Bytes& ev = g.Ptr(0x6536); std::fill(ev.begin(), ev.end(), (uint8_t)0); }
         Poke(g, 0x653a, 0, 4);

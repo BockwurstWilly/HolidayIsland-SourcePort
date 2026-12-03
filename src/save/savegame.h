@@ -49,10 +49,6 @@ struct SaveGame {
     // Laufzeit: Gebaeude, die eine Freigabe (seg21:0691, Ereignisart 6) ins Baumenue nimmt (seg4:23f8, dort auch die
     // Varianten). Die Oberflaeche holt sie ab und leert die Liste; das Baumenue selbst steht nicht im Spielstand.
     std::vector<uint8_t> unlocks;
-    // Laufzeit DS:133C: Abzug bei der Punktzahl (seg3:0faa). Gesetzt, wenn in den Optionen die Katastrophen
-    // ausgeschaltet werden (seg13:064d) oder ueber seg16:32e8 (Kreditgrenze verdoppelt); neues Spiel setzt es
-    // zurueck (seg3:0f96). Nicht im Spielstand.
-    bool penalty = false;
     // Laufzeit: Zahl der Eintraege vorn in Liste 1 bzw. 2, die seit dem Laden fertiggestellt wurden. Die Unterlisten
     // der Inseln (+0x358 / +0x35C) entstehen beim Laden durch Voranstellen (also umgekehrt zur Liste), neue Eintraege
     // stellt seg14:1d55 ebenfalls voran: Unterliste = die neuen in Listenreihenfolge, dann die geladenen rueckwaerts.
@@ -66,6 +62,15 @@ struct SaveGame {
     // Laufzeit: seg2:0512 hat das Spielziel erreicht oder verloren; die Oberflaeche zeigt das Schlussbild
     // (seg14:1016, video/schluss.h) und setzt das Zeichen zurueck.
     bool gameEnded = false;
+    // Runtime (not in the save game): seg2:0512 (1997 seg2:08e0) on a goal reached without cheats (DS:006F, DS:0070)
+    // sets DS:006C = 1, the score DS:0068 (seg3:0faa) and enters name DS:0A02, date, score and the worth of player 1
+    // (seg2:0c6e, as text seg7:11a0) into the high score list (seg9:1bdf / 1997 seg14:0495). The simulation keeps
+    // the values here; the surface writes the entry (ui::EnterHighscore) and clears highscorePending.
+    bool highscoreEntry = false;                 // DS:006C: end screen shows the high score button
+    int32_t highscoreScore = 0;                  // DS:0068
+    int32_t highscoreWorth = 0;
+    std::string highscoreName;                   // DS:0A02 (characters of the Pascal string)
+    bool highscorePending = false;
     // Laufzeit: seg10:12e9 hat in diesem Takt das Meldungsfenster geoeffnet (DS:0067 := 1). Simulation::Tick setzt
     // es zu Beginn zurueck; die Oberflaeche zeigt daraufhin das Fenster.
     bool messageOpened = false;

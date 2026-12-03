@@ -1,4 +1,4 @@
-Holiday Island Port 1.1.0 - Drittanbieter / Third-party components
+Holiday Island Port 1.1.1 - Drittanbieter / Third-party components
 ====================================================================
 
 SDL3 3.4.20 (SDL3.dll)

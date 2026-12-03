@@ -53,7 +53,7 @@ void StartSpielende(Schluss& s, save::SaveGame& g) {
     g.Ds(0x005b)[0] = 0;
     s.won = g.U8(0x0071) != 0 && g.U8(0x006f) == 0;
     s.cheated = g.U8(0x006f) != 0;
-    s.highscore = false;   // DS:006C (Eintrag in die Bestenliste) steht nicht im Spielstand; der Port setzt ihn noch nicht
+    s.highscore = g.highscoreEntry;   // DS:006C: Eintrag in die Bestenliste (seg2:0592), nicht im Spielstand
     s.goal = g.U8(0x006e);
     static const char* const kFilms[7] = { "ABrente.avi", "ABgeld.avi", "ABleute.avi", "ABking.avi", "ABluxus.avi",
                                            "ABsurfer.avi", "ABoeko.avi" };

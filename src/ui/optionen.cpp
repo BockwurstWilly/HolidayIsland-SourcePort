@@ -184,7 +184,7 @@ OptionenEvents UpdateOptionen(Optionen& o, const OptionenData& d, save::SaveGame
                 }
                 else SetDsByte(g, b.ds, DsByte(g, b.ds) ? 0 : 1);
                 if (b.ds == 0x0066) o.speech = (uint8_t)DsByte(g, b.ds);
-                if (b.ds == 0x0065 && DsByte(g, b.ds) == 0) g.penalty = true;   // seg13:064d: DS:133C = 1 (Punktabzug)
+                if (b.ds == 0x0065 && DsByte(g, b.ds) == 0) SetDsByte(g, 0x133c, 1);   // seg13:064d: DS:133C = 1 (Punktabzug)
                 if (b.ds == 0x0055) ev.animations = DsByte(g, b.ds);   // seg13:05cb: Sprite-Merker (main)
             }
         for (int k = 0; k < 7; k++)                              // seg13:02b7: nur eingeschaltete Stuecke waehlbar

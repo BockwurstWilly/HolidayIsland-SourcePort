@@ -993,11 +993,18 @@ session:                                                 // Laden und Neues Spie
         for (int t = 0; t < ticks; t++) {
             updateHint();
             sim.messageHidden = !tvAllowed;                 // 1997: Spiel laeuft trotz DS:0067, solange kein Fenster da ist
+            sim.tutorialEndFix = !fuzzOn && fixes::Enabled("tutorial_ende_1996");
             map.game.tvSpeaking = video::FernseherSpeaking(tvMedia);   // seg10:1b3e: Zuege der Sprecherin im Takt
             const bool newDay = sim.Tick(map, gd, buildData.houses, rng);
             if (map.game.U8(0x0054) != 0 && map.game.U8(0x0056) == 1) updateMarks();   // seg5:2425: Werkzeugmarken (seg19:124f)
             if (map.game.gameEnded && cfg.hud) {            // seg2:0512 -> seg14:1016: Spielende, Spiel steht (seg5:24a0)
                 map.game.gameEnded = false;
+                if (map.game.highscorePending) {            // seg2:058d -> seg9:1bdf (1997 seg14:0495): Bestenliste
+                    map.game.highscorePending = false;      // (Abspieltests schreiben nicht in den Spielordner)
+                    if (cfg.fuzz.empty())
+                        ui::EnterHighscore(topList, map.game.U8(0x006e), map.game.highscoreName, ui::HighscoreDate(),
+                                           map.game.highscoreScore, data::FormatPrice(buildData.houses, map.game.highscoreWorth));
+                }
                 video::FernseherStop(tvMedia); map.game.Ds(0x0067)[0] = 0;   // Meldungsfenster zu (seg10:077a)
                 video::StartSpielende(schluss, map.game);
             }
