@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace HolidayPort
+{
+    static class Version
+    {
+        public const string Text = "1.0.0";
+    }
+
+    /// <summary>All player-facing strings, German and English. Windows' language decides unless the player picks one
+    /// (Game page, "Launcher language") or /lang=de|en is given.</summary>
+    static class T
+    {
+        public static bool German = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
+
+        public static void SetLanguage(string lang)
+        {
+            if (lang == "de") German = true;
+            else if (lang == "en") German = false;
+            else German = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
+        }
+
+        static readonly Dictionary<string, string[]> S = new Dictionary<string, string[]>
+        {
+            // launcher
+            { "title", new[] { "Holiday Island - Port", "Holiday Island - Port" } },
+            { "nav_gfx", new[] { "Grafik", "Graphics" } },
+            { "nav_sound", new[] { "Ton", "Sound" } },
+            { "nav_game", new[] { "Spiel", "Game" } },
+            { "nav_info", new[] { "Info", "About" } },
+            { "motto", new[] { "Ab in den Urlaub!", "Off on holiday!" } },
+            { "btn_play", new[] { "SPIELEN", "PLAY" } },
+            { "on", new[] { "An", "On" } },
+            { "off", new[] { "Aus", "Off" } },
+            { "btn_apply", new[] { "Übernehmen", "Apply" } },
+            { "btn_close", new[] { "Schließen", "Close" } },
+            { "btn_browse", new[] { "Ändern …", "Change …" } },
+            { "gfx_mode", new[] { "Anzeige", "Display" } },
+            { "gfx_full", new[] { "Vollbild", "Fullscreen" } },
+            { "gfx_window", new[] { "Fenster", "Window" } },
+            { "gfx_scale", new[] { "Vergrößerung", "Scaling" } },
+            { "gfx_auto", new[] { "Automatisch", "Automatic" } },
+            { "gfx_vsync", new[] { "VSync", "VSync" } },
+            { "gfx_monitor", new[] { "Erkannte Monitorauflösung {0} x {1} – Spielfläche {2} x {3}", "Detected monitor resolution {0} x {1} – play area {2} x {3}" } },
+            { "snd_on", new[] { "Ton und Musik", "Sound and music" } },
+            { "snd_hint", new[] { "Lautstärken und Musikstücke gibt es im Spiel unter Optionen.", "Volumes and music tracks are in the game's options." } },
+            { "game_dir", new[] { "Spielordner", "Game folder" } },
+            { "game_mode", new[] { "Spielweise", "Mode" } },
+            { "game_fixed", new[] { "Mit Korrekturen", "With fixes" } },
+            { "game_original", new[] { "Originalgetreu", "As the original" } },
+            { "fix_meldung_nach_laden", new[] { "Meldung nach dem Laden", "News after loading" } },
+            { "fix_fenster_im_bild", new[] { "Fenster im Bild halten", "Keep windows on screen" } },
+            { "fix_fenster_vorn_halten", new[] { "Menüs beim Bauen sichtbar lassen", "Keep menus visible while building" } },
+            { "fix_sabotage_im_bild", new[] { "Sabotagemenü im Bild halten", "Keep sabotage menu on screen" } },
+            { "fix_lange_dateinamen", new[] { "Lange Dateinamen anzeigen", "Show long file names" } },
+            { "game_intro", new[] { "Vorspann", "Intro" } },
+            { "game_edge", new[] { "Scrollen am Bildrand", "Edge scrolling" } },
+            { "game_ui_lang", new[] { "Sprache des Starters", "Launcher language" } },
+            { "lang_auto", new[] { "Automatisch", "Automatic" } },
+            { "dir_missing", new[] { "Spielordner fehlt – bitte den Ordner mit HOLIDAY.EXE wählen", "Game folder missing – please choose the folder with HOLIDAY.EXE" } },
+            { "dir_bad", new[] { "Kein Holiday-Island-Ordner (DATA, GRAFIK, TEXTE fehlen)", "Not a Holiday Island folder (DATA, GRAFIK, TEXTE missing)" } },
+            { "dir_nofilms", new[] { "Filme fehlen – das Spiel läuft ohne Filme", "Movies missing – the game runs without them" } },
+            { "dir_pick", new[] { "Ordner von Holiday Island wählen (mit HOLIDAY.EXE und DATA)", "Choose the Holiday Island folder (with HOLIDAY.EXE and DATA)" } },
+            { "info_text", new[] {
+                "Holiday Island Port von BockwurstWilly – Nachbau von Holiday Island (Sunflowers, 1996) für Windows 10/11, nach dem Code des Originals. Spieldateien kommen aus Ihrer eigenen Installation.\n\nSDL3 (zlib-Lizenz)\nTasten im Spiel: Pfeile scrollen, Q/E drehen, 1–8 Vergrößerung, F12 Bildschirmfoto",
+                "Holiday Island Port by BockwurstWilly – a rebuild of Holiday Island (Sunflowers, 1996) for Windows 10/11, following the original's code. Game files come from your own installation.\n\nSDL3 (zlib license)\nKeys in the game: arrows scroll, Q/E rotate, 1–8 scaling, F12 screenshot" } },
+            { "info_folder", new[] { "Spielordner öffnen", "Open game folder" } },
+            { "info_uninstall", new[] { "Port entfernen …", "Uninstall port …" } },
+            { "st_saved", new[] { "Einstellungen gespeichert", "Settings saved" } },
+            { "st_nogame", new[] { "Spielordner fehlt", "Game folder missing" } },
+            { "st_noport", new[] { "holiday_port.exe nicht gefunden", "holiday_port.exe not found" } },
+            { "st_running", new[] { "Holiday Island Port läuft bereits", "Holiday Island Port is already running" } },
+            { "err_start", new[] { "Start fehlgeschlagen: {0}", "Could not start: {0}" } },
+            // setup
+            { "setup_title", new[] { "Holiday Island Port - Setup", "Holiday Island Port - Setup" } },
+            { "setup_target", new[] { "Installieren nach", "Install to" } },
+            { "setup_install", new[] { "Installieren", "Install" } },
+            { "setup_update", new[] { "Aktualisieren", "Update" } },
+            { "setup_uninstall", new[] { "Entfernen", "Uninstall" } },
+            { "setup_installed", new[] { "Installiert: Version {0}", "Installed: version {0}" } },
+            { "setup_shortcut", new[] { "Verknüpfung auf dem Desktop", "Desktop shortcut" } },
+            { "setup_done", new[] { "Fertig. Holiday Island Port ist installiert.", "Done. Holiday Island Port is installed." } },
+            { "setup_removed", new[] { "Holiday Island Port wurde entfernt.", "Holiday Island Port has been removed." } },
+            { "setup_failed", new[] { "Fehler: {0}", "Error: {0}" } },
+            { "setup_running", new[] { "Bitte zuerst Holiday Island Port und den Starter schließen.", "Please close Holiday Island Port and its launcher first." } },
+            { "setup_start", new[] { "Starter öffnen", "Open launcher" } },
+            { "shortcut_launcher", new[] { "Holiday Island Port", "Holiday Island Port" } },
+            { "shortcut_uninstall", new[] { "Holiday Island Port entfernen", "Uninstall Holiday Island Port" } },
+        };
+
+        public static string Get(string key, params object[] args)
+        {
+            string[] v;
+            string s = S.TryGetValue(key, out v) ? v[German ? 0 : 1] : key;
+            return args.Length > 0 ? string.Format(CultureInfo.CurrentCulture, s, args) : s;
+        }
+    }
+}

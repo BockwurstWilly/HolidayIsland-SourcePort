@@ -1,0 +1,9 @@
+build/
+bin/
+out/
+third_party/
+*.obj
+*.log
+*.fps
+screenshot.bmp
+__pycache__/

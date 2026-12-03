@@ -1,0 +1,17 @@
+Holiday Island Port 1.0.0 - Drittanbieter / Third-party components
+====================================================================
+
+SDL3 3.4.20 (SDL3.dll)
+  Simple DirectMedia Layer, https://libsdl.org
+  Copyright (C) 1997-2026 Sam Lantinga
+  zlib-Lizenz / zlib license: SDL3-LICENSE.txt
+
+Keine weiteren Bibliotheken. Der Port enthaelt einen eigenen Cinepak-Decoder, eigenen MS-ADPCM-Decoder, eigenen
+Mischer und eigenen MIDI-Sequencer; Musik spielt die MIDI-Ausgabe von Windows (Microsoft GS Wavetable Synth).
+No further libraries. The port contains its own Cinepak decoder, MS-ADPCM decoder, mixer and MIDI sequencer;
+music is played by Windows' MIDI output (Microsoft GS Wavetable Synth).
+
+Holiday Island (C) 1996 Sunflowers. Der Port enthaelt keine Dateien des Spiels; er liest sie aus Ihrer eigenen
+Installation. The port contains no files of the game; it reads them from your own installation.
+
+Eigener Code / own code: PolyForm Noncommercial 1.0.0, HolidayIslandPort-License.txt
